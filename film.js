@@ -36,10 +36,10 @@ const body = ([, shirt, skin]) => `
     ${arm('left', shirt, skin)}${arm('right', shirt, skin)}
     <path d="M30 24Q30 8 50 8T70 24L74 58Q74 66 66 66H34Q26 66 26 58z" fill="${shirt}"/>
   </svg>`;
+export const figure = name => `<div class="move">${CAST[name] ? body(CAST[name]) : ''}<img src="${look(name)}" alt="" width="128" height="128" loading="lazy" draggable="false"></div>`;
 function actor(name) {
   const el = document.createElement('div');
-  const role = CAST[name];
-  el.innerHTML = `<div class="move">${role ? body(role) : ''}<img src="${look(name)}" alt="" width="128" height="128" draggable="false"></div>`;
+  el.innerHTML = figure(name);
   return el;
 }
 

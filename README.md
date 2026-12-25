@@ -18,4 +18,4 @@ npm test
 - Giọng đọc: [Audio-CMN](https://github.com/hugolpz/audio-cmn) (CC BY-SA 4.0, 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez. Đã cắt khoảng lặng, chỉnh âm lượng; khoảng 35 từ bộ này không có thì ghép từ các bản ghi khác trong bộ (danh sách `JOIN` trong `tools/audio.py`). Các tệp trong `audio/tu` và `audio/am` giữ giấy phép CC BY-SA 4.0.
 - Giọng kể truyện (`audio/truyen`): giọng máy, tạo bằng [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).
 - Hình: [Noto Emoji](https://github.com/googlefonts/noto-emoji) của Google (Apache 2.0), lấy từ gói `@iconify-json/noto`; vài thứ không có emoji thì tự vẽ trong `tools/pictures.mjs`.
-- Phông: Baloo 2 và LXGW WenKai (SIL OFL, giấy phép trong `fonts/`), WenKai cắt chỉ còn các chữ dùng trong web.
+- Phông: Nunito và LXGW WenKai (SIL OFL, giấy phép trong `fonts/`), WenKai cắt chỉ còn các chữ dùng trong web.
