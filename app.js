@@ -229,7 +229,8 @@ function pinyinLesson(index) {
 
 // Chạy lần lượt các bước; bước sai quay lại cuối hàng. complete chạy ngay khi đúng bước cuối, finish vẽ màn kết thúc.
 function play(steps, exit, review, complete, finish) {
-  const queue = [...steps];
+  let queue = [...steps];
+  const past = []; // [hàng đợi, số bước đã qua] trước mỗi lần tiến, để nút Lui trả lại đúng chỗ
   const missed = new Set();
   let done = 0;
 
@@ -268,13 +269,19 @@ function play(steps, exit, review, complete, finish) {
         ${options ? `<div class="options" style="--n:${options.length}">${options.map((o, i) => `<button type="button" class="paper" data-option="${i}">${face(o)}</button>`).join('')}</div>` : ''}
       </div>
       <div class="foot" aria-live="polite">
-        ${type === 'meet' ? '<button type="button" class="main" data-focus>Tiếp</button>' : ''}
+        <button type="button" class="main alt" id="back">Lui</button>
+        ${type === 'meet' ? '<button type="button" class="main" id="next" data-focus>Tiếp</button>' : ''}
         ${type === 'write' ? '<button class="main" form="write">Kiểm tra</button>' : ''}
       </div>`, 'lesson');
     wireListen(app, word);
 
     if (type === 'meet' || type === 'listen' || (type === 'write' && !word.zi)) speak(word);
-    if (type === 'meet') $('.foot .main').onclick = () => { queue.shift(); done++; next(); };
+    $('#back').onclick = () => {
+      if (!past.length) return go(exit);
+      [queue, done] = past.pop();
+      next();
+    };
+    if (type === 'meet') $('#next').onclick = () => { past.push([[...queue], done]); queue.shift(); done++; next(); };
     const isAnswer = o => o.zi === word.zi && o.py.join() === word.py.join();
     $$('[data-option]').forEach((b, i) => b.onclick = () => {
       const right = isAnswer(options[i]);
@@ -297,6 +304,7 @@ function play(steps, exit, review, complete, finish) {
   }
 
   function answer(right) {
+    past.push([[...queue], done]);
     const step = queue.shift(), { word } = step;
     if (right) done++;
     else { queue.push(step); missed.add(step); } // sai thì gặp lại ở cuối bài

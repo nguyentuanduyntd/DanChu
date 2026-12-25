@@ -190,8 +190,10 @@ progress::-moz-progress-bar { background: var(--gold); }
 #write input.right { border-color: var(--good); box-shadow: 0 0 0 2px var(--good); background: #e6f2cd; }
 #write input.wrong { border-color: var(--bad); border-style: dashed; box-shadow: none; background: #fbe0cb; text-decoration: line-through; }
 
-.foot { width: 100%; min-height: 6.5rem; padding: 1rem max(1.25rem, 50vw - 12.75rem) calc(1.25rem + env(safe-area-inset-bottom)); display: grid; align-items: center; }
-.foot.answered { position: sticky; bottom: 0; grid-template-columns: 1fr auto; gap: .75rem; background: var(--paper); border-top: 3px solid var(--edge); animation: rise .2s ease-out; }
+.foot { width: 100%; min-height: 6.5rem; padding: 1rem max(1.25rem, 50vw - 12.75rem) calc(1.25rem + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .75rem; }
+.foot .main { flex: none; }
+.foot #next, .foot [form] { flex: 1; }
+.foot.answered { position: sticky; bottom: 0; justify-content: space-between; background: var(--paper); border-top: 3px solid var(--edge); animation: rise .2s ease-out; }
 .foot p { line-height: 1.25; }
 .foot p b { display: block; color: var(--ink); font-size: 1.5rem; font-weight: 400; }
 .good p { color: var(--good); }
