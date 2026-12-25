@@ -1,6 +1,22 @@
 import { split } from './pinyin.js';
+import { TOPICS } from './words.js';
 
 export const LESSON_SIZE = 5;
+// Con đường từ vựng: mọi bài của mọi chủ đề, theo đúng thứ tự học.
+export const PATH = TOPICS.flatMap(topic => Array.from({ length: topic.words.length / LESSON_SIZE }, (_, i) => ({ topic, words: topic.words.slice(i * LESSON_SIZE, (i + 1) * LESSON_SIZE) })));
+// Bài chưa xong đầu tiên là bài đang học, các bài chưa xong sau nó còn khóa.
+export const stateOf = (dones, i) => (dones[i] ? 'done' : i === dones.indexOf(false) ? 'now' : 'todo');
+
+/* ---------- Chuỗi ngày học, tính theo giờ trên máy ---------- */
+export const dayKey = date => date.toLocaleDateString('sv'); // 2026-12-25
+const shift = (now, days) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days));
+export function streak(days, now = new Date()) {
+  let n = 0;
+  if (days[dayKey(now)]) n++; // hôm nay chưa học thì chuỗi tới hôm qua vẫn còn
+  for (let back = 1; days[shift(now, -back)]; back++) n++;
+  return n;
+}
+export const week = (now = new Date()) => ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((name, i) => ({ name, key: shift(now, i - (now.getDay() + 6) % 7) }));
 
 export function shuffle(list) {
   const a = [...list];
@@ -11,12 +27,8 @@ export function shuffle(list) {
   return a;
 }
 
-// 5 từ chưa thuộc tiếp theo. Muốn ôn, hoặc đã thuộc hết, thì lấy 5 từ đã thuộc bất kỳ (bỏ bước làm quen).
-export function buildLesson(topicWords, learned, wantReview = false) {
-  const known = topicWords.filter(w => learned[w.zi]);
-  const fresh = topicWords.filter(w => !learned[w.zi]).slice(0, LESSON_SIZE);
-  const review = known.length > 0 && (wantReview || !fresh.length);
-  const words = review ? shuffle(known).slice(0, LESSON_SIZE) : fresh;
+// Làm quen và chọn chữ, nghe, nối cặp, rồi gõ. Ôn thì bỏ bước làm quen.
+export function buildLesson(words, topicWords, review) {
   const as = type => word => ({ type, word, ...(type === 'write' ? {} : { options: pickOptions(word, topicWords) }) });
   const steps = [];
   if (review) steps.push(...words.map(as('look')));
@@ -24,8 +36,8 @@ export function buildLesson(topicWords, learned, wantReview = false) {
     const pair = words.slice(i, i + 2);
     steps.push(...pair.map(word => ({ type: 'meet', word })), ...pair.toReversed().map(as('look')));
   }
-  steps.push(...shuffle(words).map(as('listen')), ...shuffle(words).map(as('write')));
-  return { review, words, steps };
+  steps.push(...shuffle(words).map(as('listen')), { type: 'pair', words }, ...shuffle(words).map(as('write')));
+  return steps;
 }
 
 // 4 lựa chọn khác ảnh và khác cách đọc: 他 và 她 nghe giống hệt nhau.
