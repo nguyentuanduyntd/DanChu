@@ -1,0 +1,15 @@
+# Chỉ đưa lên những gì trang web cần
+*
+!/index.html
+!/style.css
+!/app.js
+!/lesson.js
+!/pinyin.js
+!/words.js
+!/README.md
+!/audio
+!/audio/**
+!/img
+!/img/**
+!/fonts
+!/fonts/**
