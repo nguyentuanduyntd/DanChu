@@ -1,4 +1,4 @@
-"""Cắt phông chữ Khải (LXGW WenKai) chỉ còn các chữ Hán có trong words.js và stories.js. Chạy lại khi thêm từ hoặc thêm truyện.
+"""Cắt phông chữ Khải (LXGW WenKai) chỉ còn các chữ Hán có trong words.js, stories.js và sentences.js. Chạy lại khi thêm từ, truyện hoặc câu.
 
 npm i lxgw-wenkai-webfont           (ở một thư mục tạm)
 python tools/font.py <thư mục tạm>/node_modules/lxgw-wenkai-webfont/files
@@ -13,7 +13,7 @@ from fontTools.subset import Options, Subsetter
 from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parent.parent
-need = {ord(c) for name in ("words.js", "stories.js") for c in re.findall(r"[\u4e00-\u9fff]", (ROOT / name).read_text(encoding="utf-8"))}
+need = {ord(c) for name in ("words.js", "stories.js", "sentences.js") for c in re.findall(r"[\u4e00-\u9fff]", (ROOT / name).read_text(encoding="utf-8"))}
 parts, left = [], set(need)
 with tempfile.TemporaryDirectory() as tmp:
     for path in sorted(Path(sys.argv[1]).glob("lxgwwenkai-regular-subset-*.woff2")):

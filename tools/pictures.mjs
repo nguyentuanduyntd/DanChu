@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { TOPICS, WORDS, AVATARS, UI, img } from '../words.js';
 import { STORIES, look } from '../stories.js';
+import { LESSONS } from '../sentences.js';
 
 const write = (file, w, h, body) => writeFileSync(new URL(`../${file}`, import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${body}</svg>\n`);
 const read = name => JSON.parse(readFileSync(`${process.argv[2]}/${name}.json`, 'utf8'));
@@ -42,7 +43,7 @@ const OWN = {
   'trung-quoc': rect(4, 22, 120, 84, '#e2261c', 8) + star(32, 50, 15) + [[56, 33, 0.1], [65, 43, 0.25], [65, 56, 0], [56, 66, 0.15]].map(([x, y, turn]) => star(x, y, 5.500, turn)).join(''),
   'viet-nam': rect(4, 22, 120, 84, '#e2261c', 8) + star(64, 66, 28),
 };
-const files = new Set([...TOPICS, ...WORDS].map(x => x.img).concat([...AVATARS, ...UI].map(img), STORIES.flatMap(s => [s.img, ...s.lines.flatMap(l => l.stage.map(a => look(a.name)))])));
+const files = new Set([...TOPICS, ...WORDS].map(x => x.img).concat([...AVATARS, ...UI].map(img), LESSONS.flatMap(l => l.img ?? []), STORIES.flatMap(s => [s.img, ...s.lines.flatMap(l => l.stage.map(a => look(a.name)))])));
 for (const file of files) {
   const own = OWN[file.slice(4, -4)];
   if (own) { write(file, 128, 128, own); continue; }

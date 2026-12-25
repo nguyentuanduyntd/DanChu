@@ -78,6 +78,36 @@ export function buildStory(story) {
     ...asks.map(({ line, question, answers }) => ({ type: 'ask', word: line, question, options: shuffle(answers.map((vi, i) => ({ vi, right: !i }))) })),
   ];
 }
+
+/* ---------- Xếp câu và hội thoại ---------- */
+const build = (word, extra, by) => ({ type: 'build', word, by, tiles: shuffle([...word.words, ...extra]) });
+// Học mẫu câu, rồi cứ làm quen 2 câu thì xếp lại 2 câu đó theo nghĩa, cuối cùng nghe và xếp.
+export function buildSentences(lesson) {
+  const { lines } = lesson;
+  const steps = [{ type: 'rule', rule: lesson }];
+  for (let i = 0; i < lines.length; i += 2) {
+    const pair = lines.slice(i, i + 2);
+    steps.push(...pair.map(word => ({ type: 'phrase', word })), ...[...pair].reverse().map(l => build(l, l.extra, 'vi')));
+  }
+  return [...steps, ...shuffle(lines).slice(0, 3).map(l => build(l, l.extra, 'sound'))];
+}
+// Thêm hay bớt các từ này thì câu vẫn đúng, nên không đem làm từ thừa.
+const LOOSE = [...'的了很吧呢都也就还太真'];
+export function buildDialog(dialog) {
+  const { lines } = dialog;
+  const mine = lines.filter(l => l.mine);
+  const spare = ({ words, wrong }) => {
+    const sounds = new Set(words.map(w => w.py.join()));
+    return shuffle(wrong.flatMap(w => w.words)).filter(({ zi, py }) => !LOOSE.includes(zi) && !sounds.has(py.join()) && sounds.add(py.join())).slice(0, 2);
+  };
+  return [
+    { type: 'dialog', dialog },
+    ...mine.map(word => ({ type: 'chat', dialog, word, options: shuffle([{ ...word, right: true }, ...word.wrong.map(w => ({ ...w, right: false }))]) })),
+    ...shuffle(mine.filter(l => l.words.length > 2)).slice(0, 2).map((l, i) => build(l, spare(l), i ? 'sound' : 'vi')),
+  ];
+}
+// tiles: các ô chữ người học đã xếp, theo thứ tự.
+export const inOrder = (tiles, { orders }) => orders.includes(tiles.map(t => t.zi).join(' '));
 export const sameSound = group => group.every(py => py.length === 1 && split(py[0]).base === split(group[0][0]).base);
 
 // Chấm phần chữ, bỏ qua dấu thanh và dấu cách. ü gõ là v hoặc ü.

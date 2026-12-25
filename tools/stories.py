@@ -1,4 +1,4 @@
-"""Tạo giọng đọc cho mọi câu trong stories.js (một giọng nam, một giọng nữ) và times.js ghi giây bắt đầu của từng từ.
+"""Tạo giọng đọc cho mọi câu trong stories.js và sentences.js (một giọng nam, một giọng nữ), và times.js ghi giây bắt đầu của từng từ trong truyện.
 
 pip install kokoro-onnx soundfile
 Tải kokoro-v1.0.onnx và voices-v1.0.bin từ
@@ -103,9 +103,10 @@ def load(folder):
     return kokoro
 
 
-def say(kokoro, words, voice, speed):
-    """Trả âm thanh, tần số lấy mẫu và giây bắt đầu của từng từ."""
-    text = phonemes(words)
+def say(kokoro, line):
+    """Ghi tệp tiếng của một câu, trả giây bắt đầu của từng từ."""
+    voice, speed = SPEAKER[line["voice"]]
+    text = phonemes([(w["zi"], w["after"], w["py"]) for w in line["words"]])
     unknown = set(text) - set(kokoro.tokenizer.vocab)
     assert not unknown, (text, unknown)
     tokens = kokoro.tokenizer.tokenize(text)
@@ -113,7 +114,10 @@ def say(kokoro, words, voice, speed):
     edges = np.cumsum(frames) * len(audio) / frames.sum()  # edges[i]: âm thứ i bắt đầu, vì đầu dãy có một âm đệm
     audio, moved = tidy(audio)
     firsts = np.cumsum([0] + [len(w) + 1 for w in text.split(" ")[:-1]])
-    return audio, 24000, [round(float(max(0, edges[i] + moved) / 24000), 2) for i in firsts]
+    out = ROOT / line["audio"]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sf.write(out, audio, 24000, format="MP3", subtype="MPEG_LAYER_III", bitrate_mode="VARIABLE", compression_level=0.6)
+    return [round(float(max(0, edges[i] + moved) / 24000), 2) for i in firsts]
 
 
 # Tự kiểm: vần viết gọn và các luật đổi thanh.
@@ -122,8 +126,9 @@ assert phonemes([("不", "", ["bù"]), ("是", "，", ["shì"]), ("一", "", ["y
 assert phonemes([("我", "", ["wǒ"]), ("有", "。", ["yǒu"]), ("小", "", ["xiǎo"])]) == "wo↗ jou↓. ɕjau↓"
 
 if __name__ == "__main__":
-    code = "import('./stories.js').then(m => console.log(JSON.stringify(m.STORIES.flatMap(s => s.lines))))"
-    lines = json.loads(subprocess.run(["node", "-e", code], cwd=ROOT, capture_output=True, check=True, encoding="utf-8").stdout)
+    code = """Promise.all([import('./stories.js'), import('./sentences.js')]).then(([s, c]) => console.log(JSON.stringify([
+      s.STORIES.flatMap(x => x.lines), c.LESSONS.flatMap(x => x.lines.flatMap(l => [l, ...l.wrong ?? []]))])))"""
+    lines, sentences = json.loads(subprocess.run(["node", "-e", code], cwd=ROOT, capture_output=True, check=True, encoding="utf-8").stdout)
     kokoro = load(sys.argv[1])
     listing = ROOT / "times.js"
     times = json.loads(listing.read_text(encoding="utf-8").split("=", 1)[1].rstrip(";\n")) if listing.exists() else {}
@@ -132,10 +137,12 @@ if __name__ == "__main__":
         out = ROOT / line["audio"]
         if out.exists() and out.stem in times:
             continue
-        out.parent.mkdir(parents=True, exist_ok=True)
-        audio, rate, times[out.stem] = say(kokoro, [(w["zi"], w["after"], w["py"]) for w in line["words"]], *SPEAKER[line["voice"]])
-        sf.write(out, audio, rate, format="MP3", subtype="MPEG_LAYER_III", bitrate_mode="VARIABLE", compression_level=0.6)
+        times[out.stem] = say(kokoro, line)
         made += 1
+    for line in sentences:
+        if not (ROOT / line["audio"]).exists():
+            say(kokoro, line)
+            made += 1
     rows = ",\n".join(f'"{Path(line["audio"]).stem}":{json.dumps(times[Path(line["audio"]).stem])}' for line in lines)
     listing.write_text(f"// tools/stories.py tạo ra: giây bắt đầu của từng từ trong mỗi câu\nexport const TIMES ={{\n{rows}\n}};\n", encoding="utf-8", newline="\n")
-    print(len(lines), "câu, tạo mới", made)
+    print(len(lines), "câu truyện,", len(sentences), "câu luyện, tạo mới", made)

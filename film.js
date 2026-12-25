@@ -71,6 +71,10 @@ export const figure = name => {
 // Con vật người học chọn làm nhân vật. Hình chim cánh cụt đã có sẵn cả thân; hình đầu khỉ chừa trống phía dưới nên phải hạ xuống.
 export const pet = emoji => (emoji === '🐧' ? doll(svg(''), img(emoji), 'whole')
   : doll(PETS[emoji] ? animal(PETS[emoji]) : panda, img(emoji), emoji === '🐵' ? 'low' : ''));
+// Câu có pinyin trên đầu từng từ.
+export const ruby = words => words.map(w => `${w.before}<ruby lang="zh-CN">${w.zi}<rt lang="zh-Latn-pinyin">${joined(w.py)}</rt></ruby>${w.after}`).join('<wbr>');
+// Hai người đứng nói chuyện trong một bối cảnh.
+export const stage = (scene, left, right) => `<div class="stage" aria-hidden="true"><svg class="bg" viewBox="0 32 100 62" preserveAspectRatio="xMidYMax slice">${SCENES[scene]}</svg><div class="figure puppet">${left}</div><div class="figure puppet">${right}</div></div>`;
 function actor(name) {
   const el = document.createElement('div');
   el.innerHTML = figure(name);
@@ -137,7 +141,7 @@ export function wireFilm(root, { lines }, { player, speak, sub, saveSub, onEnd }
       el.classList.add('gone');
       setTimeout(() => el.remove(), 350);
     }
-    $('.zh').innerHTML = line.words.map(w => `${w.before}<ruby lang="zh-CN">${w.zi}<rt lang="zh-Latn-pinyin">${joined(w.py)}</rt></ruby>${w.after}`).join('<wbr>');
+    $('.zh').innerHTML = ruby(line.words);
     $('.vi').textContent = line.vi;
     words = $('.zh').querySelectorAll('ruby');
   }

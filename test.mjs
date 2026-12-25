@@ -3,7 +3,8 @@ import { existsSync, readdirSync, statSync } from 'node:fs';
 import { TOPICS, WORDS, AVATARS, UI, img } from './words.js';
 import { PINYIN, audio, joined, spoken, split } from './pinyin.js';
 import { CAST, STORIES, look } from './stories.js';
-import { PATH, buildLesson, buildPinyin, buildStory, isRight, pickOptions, stateOf, streak, week } from './lesson.js';
+import { UNITS, LESSONS } from './sentences.js';
+import { PATH, buildDialog, buildLesson, buildPinyin, buildSentences, buildStory, inOrder, isRight, pickOptions, stateOf, streak, week } from './lesson.js';
 
 /* Dữ liệu */
 assert.equal(new Set(WORDS.map(w => w.zi)).size, WORDS.length, 'không trùng từ');
@@ -87,6 +88,35 @@ for (const s of STORIES) {
   }
 }
 
+/* Câu và hội thoại */
+assert.equal(new Set(LESSONS.map(l => l.name)).size, LESSONS.length, 'tên bài là khóa lưu tiến độ');
+const zis = tiles => tiles.map(t => t.zi);
+// Bớt từng từ của câu khỏi các ô: xếp được là đủ ô.
+const fits = (tiles, order) => { const left = zis(tiles); return order.split(' ').every(z => left.includes(z) && left.splice(left.indexOf(z), 1)); };
+for (const l of LESSONS) {
+  for (const s of l.lines) for (const w of s.words) {
+    assert.ok(w.vi, `${w.zi} trong ${s.zi}: thiếu nghĩa`);
+    assert.equal([...w.zi].length, w.py.length, `${w.zi} trong ${s.zi}`);
+  }
+  const steps = l.cast ? buildDialog(l) : buildSentences(l);
+  for (const { word, tiles } of steps.filter(s => s.type === 'build')) {
+    for (const o of word.orders) assert.ok(fits(tiles, o), `${word.zi}: thiếu ô để xếp "${o}"`);
+    assert.ok(inOrder(word.words, word), word.zi);
+    assert.ok(!inOrder([...word.words].reverse(), word), word.zi);
+    const extra = tiles.filter(t => !word.words.includes(t));
+    assert.ok(extra.every(t => word.words.every(w => w.py.join() !== t.py.join())), `${word.zi}: từ thừa nghe giống từ trong câu`);
+    assert.equal(l.cast ? 2 : l.lines.find(x => x.zi === word.zi).extra.length, extra.length, `${word.zi}: số từ thừa`);
+  }
+  if (!l.cast) { assert.equal(steps.length, 14, l.name); continue; }
+  assert.ok(CAST[l.cast], l.cast);
+  assert.ok(l.lines.every((s, i) => s.mine === !!(i % 2)) && l.lines.at(-1).mine, `${l.name}: hai người nói xen kẽ, người học nói cuối`);
+  for (const { options, word } of steps.filter(s => s.type === 'chat')) {
+    assert.equal(options.length, 3, word.zi);
+    assert.equal(options.filter(o => o.right).length, 1, word.zi);
+    assert.equal(new Set(options.map(o => o.zi)).size, 3, word.zi);
+  }
+}
+
 /* Khóa bài */
 const states = dones => dones.map((_, i) => stateOf(dones, i)).join();
 assert.equal(states([true, false, false]), 'done,now,todo');
@@ -104,11 +134,12 @@ assert.deepEqual([week(at(2027, 1, 3))[0].key, week(at(2027, 1, 3))[6].key], ['2
 assert.equal(week(at(2027, 1, 4))[0].key, '2027-01-04');
 
 /* Tệp: đủ và không thừa */
-const files = [...WORDS.map(audio), ...sounds.map(py => audio({ py })), ...LINES.map(l => l.audio), ...LINES.flatMap(l => l.stage.map(a => look(a.name))), ...STORIES.map(s => s.img), ...WORDS.map(w => w.img), ...TOPICS.map(t => t.img), ...[...AVATARS, ...UI].map(img)];
+const SENTENCES = LESSONS.flatMap(l => l.lines.flatMap(s => [s, ...s.wrong ?? []]));
+const files = [...SENTENCES.map(s => s.audio), ...LESSONS.flatMap(l => l.img ?? []), ...WORDS.map(audio), ...sounds.map(py => audio({ py })), ...LINES.map(l => l.audio), ...LINES.flatMap(l => l.stage.map(a => look(a.name))), ...STORIES.map(s => s.img), ...WORDS.map(w => w.img), ...TOPICS.map(t => t.img), ...[...AVATARS, ...UI].map(img)];
 // Hình tròn màu dạng SVG chỉ vài trăm byte.
 const missing = [...new Set(files)].filter(f => !existsSync(f) || statSync(f).size < (f.endsWith('.svg') ? 100 : 500));
 assert.deepEqual(missing, [], `thiếu ${missing.length} tệp`);
-const extra = ['audio/tu', 'audio/am', 'audio/truyen', 'img'].flatMap(d => readdirSync(d).map(f => `${d}/${f}`)).filter(f => !files.includes(f));
+const extra = ['audio/tu', 'audio/am', 'audio/truyen', 'audio/cau', 'img'].flatMap(d => readdirSync(d).map(f => `${d}/${f}`)).filter(f => !files.includes(f));
 assert.deepEqual(extra, [], 'tệp thừa');
 
-console.log(`OK: ${TOPICS.length} chủ đề, ${WORDS.length} từ, ${PINYIN.length} bài pinyin, ${new Set(sounds.map(String)).size} âm, ${STORIES.length} truyện`);
+console.log(`OK: ${TOPICS.length} chủ đề, ${WORDS.length} từ, ${PINYIN.length} bài pinyin, ${new Set(sounds.map(String)).size} âm, ${STORIES.length} truyện, ${LESSONS.filter(l => !l.cast).length} mẫu câu, ${LESSONS.filter(l => l.cast).length} hội thoại`);

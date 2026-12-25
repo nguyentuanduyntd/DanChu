@@ -1,20 +1,20 @@
 import { WORDS, img } from './words.js';
 import { TIMES } from './times.js';
 
-// Từ hay gặp trong truyện mà không nằm trong 210 từ có hình.
+// Từ hay gặp trong truyện và trong câu mà không nằm trong các từ có hình.
 const EXTRA = Object.fromEntries(`
 的 de|了 le|吗 ma|呢 ne|吧 ba|在 zài|有 yǒu|没有 méi yǒu|很 hěn|也 yě|都 dōu|和 hé|太 tài|就 jiù|还 hái|可是 kě shì|啊 ā
 这 zhè|这里 zhè lǐ|那里 nà lǐ|哪里 nǎ lǐ|谁 shéi|什么 shén me|怎么 zěn me|为什么 wèi shén me|几 jǐ|它 tā|他们 tā men|人 rén
 个 gè|只 zhī|本 běn|支 zhī|两 liǎng|大 dà|小 xiǎo|好 hǎo|多 duō|慢 màn|甜 tián|酸 suān|疼 téng|绿色 lǜ sè|黑色 hēi sè
 叫 jiào|去 qù|来 lái|要 yào|给 gěi|带 dài|坐 zuò|穿 chuān|张开 zhāng kāi|喜欢 xǐ huan|刷牙 shuā yá|跑步 pǎo bù|唱歌 chàng gē|一起 yī qǐ
 上 shàng|里 lǐ|里面 lǐ miàn|后面 hòu miàn|身上 shēn shang|今天 jīn tiān|每天 měi tiān|现在 xiàn zài|早上 zǎo shang|中午 zhōng wǔ|下午 xià wǔ|晚上 wǎn shang
-小花 xiǎo huā|小龙 xiǎo lóng
+小花 xiǎo huā|小龙 xiǎo lóng|杯 bēi|见 jiàn|还是 hái shì
 `.trim().split(/[|\n]/).map(x => [x.slice(0, x.indexOf(' ')), x.slice(x.indexOf(' ') + 1).split(' ')]));
 
 // Diễn viên có thân: hình đầu, màu áo, màu tay. Không có màu áo thì là thân gấu trúc.
 export const CAST = {
   nam: ['👦', '#2f86c9', '#ffca28'], nữ: ['👧', '#ef8a3c', '#ffca28'], bạn: ['🧒', '#3aa679', '#ffca28'], em: ['👶', '#8fd0c0', '#ffca28'],
-  embé: ['👧', '#8b6fd6', '#ffca28'], anh: ['👦', '#3aa679', '#ffca28'], mẹ: ['👩', '#8b6fd6', '#ffca28'], cô: ['👩', '#d9534a', '#ffca28'], bácsĩ: ['👨', '#ffffff', '#ffca28'],
+  embé: ['👧', '#8b6fd6', '#ffca28'], anh: ['👦', '#3aa679', '#ffca28'], mẹ: ['👩', '#8b6fd6', '#ffca28'], cô: ['👩', '#d9534a', '#ffca28'], bácsĩ: ['👨', '#ffffff', '#ffca28'], chú: ['👨', '#2f86c9', '#ffca28'],
   mèo: ['🐱', '#4fb39a', '#ffc022'], chó: ['🐶', '#d9534a', '#e0a878'], thỏ: ['🐰', '#5a9bd8', '#f1f1f1'], trúc: ['🐼'],
 };
 export const look = name => img(CAST[name]?.[0] ?? name);
@@ -191,11 +191,12 @@ const RAW = `
 ? 4 | Sau đó chú chó thế nào? | Khỏi ốm và vui | Vẫn còn ốm | Đi ngủ`;
 
 const reading = { ...EXTRA, ...Object.fromEntries(WORDS.map(w => [w.zi, w.py])) };
-function sentence(text) {
+// Trong sentences.js, từ có thể kèm nghĩa riêng: 想=muốn.
+export function sentence(text) {
   return text.split(/(?<=[，。！？：”])(?=[^，。！？：”])| /).map(token => {
-    const [, before, zi, after] = token.match(/^(“?)([^，。！？：“”]+)([，。！？：”]*)$/);
+    const [, before, zi, vi, after] = token.match(/^(“?)([^，。！？：“”=]+)(?:=([^，。！？：”]+))?([，。！？：”]*)$/);
     if (!reading[zi]) throw new Error(`chưa có pinyin: ${zi} (${text})`);
-    return { before, zi, after, py: reading[zi] };
+    return { before, zi, after, vi, py: reading[zi] };
   });
 }
 function place(token) {

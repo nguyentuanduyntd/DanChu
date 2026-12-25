@@ -1,8 +1,9 @@
 import { TOPICS, WORDS, AVATARS, img } from './words.js';
 import { PINYIN, audio, joined, spoken, split } from './pinyin.js';
 import { STORIES, look } from './stories.js';
-import { figure, filmHtml, pet, wireFilm } from './film.js';
-import { PATH, LESSON_SIZE, buildLesson, buildPinyin, buildStory, dayKey, isRight, sameSound, shuffle, stateOf, streak, week } from './lesson.js';
+import { UNITS, LESSONS } from './sentences.js';
+import { figure, filmHtml, pet, ruby, stage, wireFilm } from './film.js';
+import { PATH, LESSON_SIZE, buildDialog, buildLesson, buildPinyin, buildSentences, buildStory, dayKey, inOrder, isRight, sameSound, shuffle, stateOf, streak, week } from './lesson.js';
 
 const app = document.getElementById('app');
 const card = document.getElementById('card');
@@ -11,7 +12,7 @@ const $$ = sel => app.querySelectorAll(sel);
 
 /* ---------- Lưu trên máy ---------- */
 const KEY = 'dan-chu';
-const EMPTY = { learned: {}, pinyin: {}, truyen: {}, days: {}, sub: { zh: 1, vi: 1 } };
+const EMPTY = { learned: {}, pinyin: {}, cau: {}, truyen: {}, days: {}, sub: { zh: 1, vi: 1 } };
 const HEARTS = 5;
 let me = null;
 try {
@@ -25,8 +26,10 @@ const count = words => words.filter(w => me.learned[w.zi]).length;
 
 /* ---------- Âm thanh ---------- */
 const player = new Audio();
+let upNext; // hẹn giờ đọc câu kế trong hội thoại; bấm nghe câu khác thì hủy
 // onBlocked: trình duyệt không cho tự phát khi người dùng chưa bấm gì.
 function speak(word, rate = 1, onBlocked) {
+  clearTimeout(upNext);
   player.onended = null;
   player.src = word.audio ?? audio(word);
   player.playbackRate = rate;
@@ -64,6 +67,7 @@ const flat = body => `<svg class="flat" viewBox="0 0 32 32" aria-hidden="true">$
 const TAB = {
   '': flat('<path d="M5 14h22v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="#ffc800"/><path d="M12.500 29v-7a3.500 3.500 0 0 1 7 0v7z" fill="#a56a3e"/><path d="M3.500 15.500 16 5l12.500 10.500" fill="none" stroke="#ff4b4b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'),
   pinyin: flat('<rect x="3" y="3" width="26" height="26" rx="7" fill="#1cb0f6"/><text x="16" y="23.500" text-anchor="middle" font-size="21" font-weight="900" fill="#fff">ā</text>'),
+  cau: flat('<path d="M7 4h18a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5H15l-7 6v-6H7a5 5 0 0 1-5-5V9a5 5 0 0 1 5-5z" fill="#ff9600"/><path d="M8 11h5M17 11h7M8 16.500h8M20 16.500h4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'),
   truyen: flat('<path d="M16 8.500C12 5.500 7 5.200 2.500 6v19.500c4.500-.8 9.500-.5 13.500 2.500 4-3 9-3.300 13.500-2.500V6C25 5.200 20 5.500 16 8.500z" fill="#b070ec"/><path d="M6.500 12c2-.2 4 .1 6 1M6.500 17.500c2-.2 4 .1 6 1M25.500 12c-2-.2-4 .1-6 1M25.500 17.500c-2-.2-4 .1-6 1" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/><path d="M16 8.500V28" stroke="#8f4fcc" stroke-width="2"/>'),
 };
 const CARD = flat('<rect x="5" y="2" width="22" height="28" rx="6" fill="#1cb0f6"/><text x="16" y="22.500" text-anchor="middle" font-size="18" fill="#fff" lang="zh-CN">字</text>');
@@ -128,7 +132,7 @@ function setup() {
         ${AVATARS.map((a, i) => `<label><input class="sr" type="radio" name="avatar" value="${a}" aria-label="Avatar ${i + 1}" ${a === (me?.avatar ?? AVATARS[0]) ? 'checked' : ''}>${pic(img(a))}</label>`).join('')}
       </fieldset>
       <button class="main">${me ? 'Xong' : 'Bắt đầu'}</button>
-      ${me ? `<p>Đã thuộc ${count(WORDS)}/${WORDS.length} từ</p><p class="small">Giọng đọc: Yue Tan, Chen Wang, bộ <a href="https://github.com/hugolpz/audio-cmn">Audio-CMN</a> (CC BY-SA 4.0), đã cắt gọn và chỉnh âm lượng. Giọng kể truyện là giọng máy Kokoro. Phông chữ Hán: LXGW WenKai.</p>` : '<p class="small">Tiến độ chỉ lưu trên máy này.</p>'}
+      ${me ? `<p>Đã thuộc ${count(WORDS)}/${WORDS.length} từ</p><p class="small">Giọng đọc: Yue Tan, Chen Wang, bộ <a href="https://github.com/hugolpz/audio-cmn">Audio-CMN</a> (CC BY-SA 4.0), đã cắt gọn và chỉnh âm lượng. Giọng kể truyện và đọc câu là giọng máy Kokoro. Phông chữ Hán: LXGW WenKai.</p>` : '<p class="small">Tiến độ chỉ lưu trên máy này.</p>'}
     </form>`, 'setup');
   const form = $('form');
   form.name.value = me?.name ?? '';
@@ -143,9 +147,9 @@ function setup() {
   };
 }
 
-/* ---------- Ba con đường ---------- */
+/* ---------- Các con đường ---------- */
 const wordsDone = () => PATH.map(l => l.words.every(w => me.learned[w.zi]));
-const listDone = (page, list) => list.map(l => !!me[page][l.name]); // page: 'pinyin' hoặc 'truyen'
+const listDone = (page, list) => list.map(l => !!me[page][l.name]); // page: 'pinyin', 'cau' hoặc 'truyen'
 
 const weekRow = () => `<ul class="week" aria-label="Các ngày đã học tuần này">${week().map(d => `<li>${me.days[d.key] ? `${pic(img('🔥'))}<span class="sr">đã học</span>` : '<i></i>'}${d.name}</li>`).join('')}</ul>`;
 const FRIENDS = ['trúc', 'thỏ', 'mèo', 'nữ', 'chó', 'nam'];
@@ -162,7 +166,7 @@ function home(page, title, units) {
     : i % 4 === 2 && Math.abs(nodes.indexOf(n) - now) > 1 ? friend(figure(others[friends++ % others.length]), n.state === 'todo' ? 'far' : '') : '');
   show(`
     <h1 class="sr" tabindex="-1">${title}</h1>
-    <nav class="menu" aria-label="Mục học"><b class="logo" aria-hidden="true">dán chữ</b>${tab('', 'Từ vựng', TAB[''])}${tab('pinyin', 'Pinyin', TAB.pinyin)}${tab('truyen', 'Truyện', TAB.truyen)}${tab('ho-so', 'Hồ sơ', pic(img(me.avatar)))}</nav>
+    <nav class="menu" aria-label="Mục học"><b class="logo" aria-hidden="true">dán chữ</b>${tab('', 'Từ vựng', TAB[''])}${tab('pinyin', 'Pinyin', TAB.pinyin)}${tab('cau', 'Câu', TAB.cau)}${tab('truyen', 'Truyện', TAB.truyen)}${tab('ho-so', 'Hồ sơ', pic(img(me.avatar)))}</nav>
     <aside>
       <div class="stats">
         <p class="streak ${me.days[dayKey(new Date())] ? 'lit' : ''}">${pic(img('🔥'))}${streak(me.days)}<span class="sr"> ngày liền</span></p>
@@ -224,6 +228,17 @@ function listHome(page, list, title, name, unit, art) {
 const pinyinHome = () => listHome('pinyin', PINYIN, 'Pinyin', 'Pinyin cơ bản', 'bài', ({ items: [{ part, py }] }) => `<b>${part.length < 4 ? latin(part) : `<small>${latin(joined(py))}</small>`}</b>`);
 const storyHome = () => listHome('truyen', STORIES, 'Truyện', 'Nghe truyện', 'truyện', s => pic(s.img));
 
+function sentenceHome() {
+  const dones = listDone('cau', LESSONS);
+  home('cau', 'Câu', UNITS.map((u, i) => ({
+    name: u.name, small: `Phần ${i + 1}`,
+    nodes: u.lessons.map(l => {
+      const at = LESSONS.indexOf(l);
+      return { state: stateOf(dones, at), href: `cau/${at}`, ...(l.cast ? { art: pic(l.img), title: l.name, text: `Hội thoại: ${l.intro}` } : { art: `<b lang="zh-CN">${l.name.split(/[ ,]/)[0]}</b>`, title: `Câu với ${l.name}`, text: 'Xếp từ thành câu' }) };
+    }),
+  })));
+}
+
 function topicPage(index) {
   const topic = TOPICS[index];
   if (!topic) return go('');
@@ -279,8 +294,84 @@ function listLesson(page, list, index, build, score) {
 }
 const pinyinLesson = index => listLesson('pinyin', PINYIN, index, buildPinyin, l => [l.items.length, 'âm']);
 const story = index => listLesson('truyen', STORIES, index, buildStory, s => [s.lines.length, 'câu đã nghe']);
+const sentenceLesson = index => listLesson('cau', LESSONS, index, l => (l.cast ? buildDialog(l) : buildSentences(l)), l => (l.cast ? [l.lines.length / 2, 'câu đã đáp'] : [l.lines.length, 'câu mới']));
 
-const READ = ['meet', 'film']; // bước chỉ xem và nghe, không chấm
+/* ---------- Câu và hội thoại ---------- */
+const ruleCard = ({ name, patterns, note }) => `
+  <p class="tag">Mẫu câu</p>
+  <h1 tabindex="-1">Câu với ${name}</h1>
+  <div class="patterns">${patterns.map(p => `<p>${p.map(x => (/\p{sc=Han}/u.test(x) ? `<b lang="zh-CN">${x}</b>` : `<span>${x}</span>`)).join('')}</p>`).join('')}</div>
+  <p class="note">${note}</p>`;
+// Từng từ kèm nghĩa ở dưới, rồi nghĩa cả câu.
+const phraseCard = ({ words, vi }) => `
+  <p class="tag">Câu mới</p>
+  ${buddy('wave')}
+  <h1 class="gloss" tabindex="-1">${words.map(w => `<span>${latin(joined(w.py))}<b lang="zh-CN">${w.zi}</b><small>${w.vi}</small></span>`).join('')}</h1>
+  <p class="meaning">${vi}</p>
+  ${listenButtons()}`;
+const tileRow = tiles => `
+  <div class="line" role="group" aria-label="Câu của bạn"></div>
+  <div class="bank" role="group" aria-label="Các từ để xếp">${tiles.map((t, i) => `<span><button type="button" data-tile="${i}">${latin(joined(t.py))}<b lang="zh-CN">${t.zi}</b></button></span>`).join('')}</div>`;
+// Bấm ô ở dưới thì chữ bay lên dòng, bấm lại thì về đúng chỗ cũ.
+function wireTiles(tiles, onChange) {
+  const line = $('.line'), homes = [...$$('.bank > span')];
+  const picked = () => [...line.children].map(b => tiles[b.dataset.tile]);
+  $$('[data-tile]').forEach((b, i) => b.onclick = () => {
+    const all = [...$$('[data-tile]')], before = all.map(x => x.getBoundingClientRect());
+    if (b.parentElement === line) homes[i].append(b);
+    else {
+      homes[i].style.cssText = `width:${b.offsetWidth}px;height:${b.offsetHeight}px`;
+      line.append(b);
+      const known = WORDS.find(w => w.zi === tiles[i].zi);
+      if (known) speak(known);
+    }
+    b.focus({ preventScroll: true }); // dời chỗ trong trang làm mất tiêu điểm
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) all.forEach((x, j) => {
+      const now = x.getBoundingClientRect(), dx = before[j].left - now.left, dy = before[j].top - now.top;
+      if (dx || dy) x.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 180, easing: 'ease-out' });
+    });
+    onChange(picked());
+  });
+}
+const bubble = ({ cast }, line) => `
+  <li class="${line.mine ? 'mine' : ''}">
+    ${pic(line.mine ? img(me.avatar) : look(cast))}
+    <button type="button" class="bubble" aria-label="Nghe lại: ${line.zi}"><span class="ruby">${ruby(line.words)}</span><small>${line.vi}</small></button>
+  </li>`;
+const thread = (dialog, lines) => `
+  ${stage(dialog.scene, figure(dialog.cast), pet(me.avatar))}
+  <ol class="thread" tabindex="-1">${lines.map(l => bubble(dialog, l)).join('')}</ol>`;
+// Nối thêm một câu vào cuộc nói chuyện, cuộn xuống câu đó.
+function addBubble(dialog, line) {
+  const list = $('.thread');
+  list.insertAdjacentHTML('beforeend', bubble(dialog, line));
+  wireBubble(list.lastElementChild, line);
+  list.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
+}
+const wireBubble = (li, line) => { li.querySelector('.bubble').onclick = () => { speak(line); talking(line); }; };
+// Nhân vật đang nói thì lắc đầu theo.
+const talking = line => $$('.stage .figure').forEach((f, i) => f.classList.toggle('talk', !!line && i === +line.mine));
+// Đọc lần lượt cả hội thoại, đọc tới đâu câu hiện tới đó.
+function playDialog(dialog, rate) {
+  const list = $('.thread');
+  list.innerHTML = '';
+  const run = i => {
+    const line = dialog.lines[i];
+    if (!list.isConnected) return;
+    if (!line) return talking();
+    addBubble(dialog, line);
+    talking(line);
+    speak(line, rate, () => { // trình duyệt chặn tự phát: hiện hết để bấm nghe từng câu
+      talking();
+      dialog.lines.slice(i + 1).forEach(l => addBubble(dialog, l));
+      list.scrollTop = 0;
+    });
+    player.onended = () => { upNext = setTimeout(run, 350, i + 1); };
+  };
+  run(0);
+}
+
+const READ = ['meet', 'film', 'rule', 'phrase', 'dialog']; // bước chỉ xem và nghe, không chấm
 // Chạy lần lượt các bước; bước sai quay lại cuối hàng và mất một tim, hết tim thì học lại từ đầu.
 // complete ghi kết quả ngay khi đúng bước cuối, để tắt máy ở màn kết thúc cũng không mất.
 function play(steps, { exit, again, retry, complete, title, score, next: nextHref }) {
@@ -293,7 +384,7 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
   function next() {
     if (!hearts) return failed();
     if (!queue.length) return finish();
-    const { type, word, words, options, story, question } = queue[0];
+    const { type, word, words, options, story, question, rule, dialog, tiles, by } = queue[0];
     const reading = READ.includes(type);
     const contour = word && !word.zi && options && sameSound(options.map(o => o.py));
     const body = {
@@ -311,6 +402,19 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
       ask: () => `
         <h1 tabindex="-1">Trong truyện</h1>
         ${talk(`<b>${question}</b>`)}`,
+      rule: () => ruleCard(rule),
+      phrase: () => phraseCard(word),
+      build: () => `
+        <h1 tabindex="-1">${by === 'vi' ? 'Xếp thành câu' : 'Xếp câu bạn nghe được'}</h1>
+        ${talk(by === 'vi' ? `<b>${word.vi}</b>` : listenButtons())}
+        ${tileRow(tiles)}`,
+      dialog: () => `
+        <h1 class="sr" tabindex="-1">${dialog.name}</h1>
+        <div class="intro"><p>${dialog.intro}</p>${listenButtons()}</div>
+        ${thread(dialog, [])}`,
+      chat: () => `
+        <h1 class="sr" tabindex="-1">Chọn câu đáp</h1>
+        ${thread(dialog, dialog.lines.slice(0, dialog.lines.indexOf(word)))}`,
       pair: () => `
         <h1 tabindex="-1">Nối từng cặp</h1>
         <div class="pairs">${pairRows(words)}</div>`,
@@ -324,6 +428,7 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
     }[type]();
     const face = o => {
       if (type === 'hear' || type === 'ask') return o.vi;
+      if (type === 'chat') return `<span class="ruby">${ruby(o.words)}</span>`;
       if (type === 'look') return `<b lang="zh-CN">${o.zi}</b>${again ? '' : latin(joined(o.py))}`;
       if (o.zi) return `${pic(o.img)}<small>${o.vi}</small>`;
       return `${contour ? tone(o.py[0]) : ''}${latin(joined(o.py))}`;
@@ -340,16 +445,37 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
       </div>
       <div class="foot" aria-live="polite">
         <button type="button" class="main alt" id="back">Lui</button>
-        ${type === 'meet' ? '<button type="button" class="main" id="next" data-focus>Tiếp</button>' : ''}
+        ${reading && type !== 'film' ? `<button type="button" class="main" id="next" data-focus>${type === 'dialog' ? 'Đến lượt bạn' : 'Tiếp'}</button>` : ''}
         ${type === 'film' ? '<button type="button" class="main alt" id="next">Làm trắc nghiệm</button>' : ''}
         ${reading ? '' : `<button class="main" id="check" ${type === 'write' ? 'form="write"' : 'type="button"'} disabled>Kiểm tra</button>`}
-      </div>`, 'lesson');
+      </div>`, `lesson at-${type}`);
     const say = rate => speak(word, rate);
     if (word) wireListen(app, say);
 
     player.pause();
     if (type === 'film') wireFilm($('.step'), story, { player, speak, sub: me.sub, saveSub: save, onEnd: () => $('#next').classList.remove('alt') });
-    if (type === 'meet' || type === 'listen' || type === 'hear' || (type === 'write' && !word.zi)) say(1);
+    if (['meet', 'listen', 'hear', 'phrase'].includes(type) || by === 'sound' || (type === 'write' && !word.zi)) say(1);
+    if (type === 'dialog') {
+      wireListen(app, rate => playDialog(dialog, rate));
+      playDialog(dialog, 1);
+    }
+    if (type === 'chat') {
+      const said = dialog.lines.slice(0, dialog.lines.indexOf(word));
+      [...$('.thread').children].forEach((li, i) => wireBubble(li, said[i]));
+      $('.thread').scrollTop = $('.thread').scrollHeight;
+      speak(said.at(-1));
+      talking(said.at(-1));
+    }
+    if (tiles) {
+      let line = [];
+      wireTiles(tiles, picked => { line = picked; $('#check').disabled = !line.length; });
+      $('#check').onclick = () => {
+        const right = inOrder(line, word);
+        $$('[data-tile]').forEach(b => { b.disabled = true; });
+        $('.line').classList.add(right ? 'right' : 'wrong');
+        answer(right);
+      };
+    }
     $('#back').onclick = () => {
       if (!past.length) return go(exit);
       [queue, done] = past.pop();
@@ -364,7 +490,7 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
       chosen = i;
       $$('[data-option]').forEach((o, j) => { o.setAttribute('aria-pressed', j === i); });
       $('#check').disabled = false;
-      if (type === 'look') speak(options[i]);
+      if (type === 'look' || type === 'chat') speak(options[i]);
     });
     if (options) $('#check').onclick = () => {
       const right = isAnswer(options[chosen]);
@@ -404,6 +530,10 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
       <button type="button" class="main">Tiếp</button>`;
     foot.querySelector('button').onclick = next;
     foot.querySelector('button').focus({ preventScroll: true });
+    if (step.type === 'chat') { // sau khi thanh kết quả hiện ra, để cuộn đúng chỗ còn thấy được
+      if (right) addBubble(step.dialog, word);
+      talking(right && word);
+    }
   }
 
   function failed() {
@@ -497,6 +627,7 @@ function route() {
   else if (page === 'on') review(+arg);
   else if (page === 'chu-de') topicPage(+arg);
   else if (page === 'pinyin') arg ? pinyinLesson(+arg) : pinyinHome();
+  else if (page === 'cau') arg ? sentenceLesson(+arg) : sentenceHome();
   else if (page === 'truyen') arg ? story(+arg) : storyHome();
   else wordsHome();
 }
