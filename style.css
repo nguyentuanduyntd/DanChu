@@ -168,7 +168,7 @@ progress::-moz-progress-bar { background: #22b783; border-radius: 1rem; }
 .say-box { position: relative; display: grid; justify-items: center; gap: .2rem; padding: .7rem 1.3rem .5rem; border: 2px solid var(--line); border-radius: 1rem; }
 .say-box::before { content: ""; position: absolute; left: -.52rem; top: 50%; width: .9rem; height: .9rem; background: #fff; border: solid var(--line); border-width: 0 0 2px 2px; translate: 0 -50%; rotate: 45deg; }
 .say-box > .pic { width: min(6rem, 15dvh); }
-.say-box > b { font-size: 1.3125rem; font-weight: 700; }
+.say-box > b { font-size: 1.3125rem; font-weight: 700; text-wrap: balance; }
 .say-box .say { margin: 0; padding-bottom: .3rem; }
 .syllable.meet .tone { width: 6rem; height: 3.6rem; margin-top: 1rem; stroke-width: 2.6; }
 .sound { font-size: clamp(4rem, 20vw, 5.5rem); line-height: 1.1; }
@@ -179,6 +179,95 @@ progress::-moz-progress-bar { background: #22b783; border-radius: 1rem; }
 .round.slow { width: 3.25rem; height: 3.25rem; padding: .5rem; border-radius: 1rem; background: var(--sky); box-shadow: 0 .3rem 0 #b9dcf3; }
 .round:hover { filter: brightness(1.06); }
 .round:active { translate: 0 .3rem; box-shadow: none; }
+
+/* Truyện chiếu như phim. Trong khung, 1cqw bằng một phần trăm bề ngang; sàn cách đáy 42 phần. */
+.step.film { padding: .25rem 0 0; max-width: none; }
+.film-box { display: grid; gap: .6rem; width: min(100vw, (100dvh - 15.5rem) * .8, 34rem); min-width: min(100vw, 17rem); }
+.screen { position: relative; aspect-ratio: 4 / 5; container-type: size; overflow: hidden; border-radius: 1.25rem; background: #25346b; cursor: pointer; user-select: none; }
+.world, .bg, .snow, .poster { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bg, .body { stroke: none; }
+.actor { position: absolute; left: 0; bottom: 42cqw; width: 36cqw; transform-origin: 50% 100%; transform: translate(calc(var(--x) * 1cqw - 50%), calc(var(--y) * -1cqw)) scale(var(--s)); transition: transform .7s cubic-bezier(.3, 1.2, .5, 1), opacity .3s; animation: enter .35s ease-out; }
+.actor.prop { width: 24cqw; }
+.actor.gone { opacity: 0; }
+@keyframes enter { from { opacity: 0; } }
+.move { position: relative; transform-origin: 50% 100%; }
+.actor img { display: block; width: 100%; height: auto; }
+.puppet .body { display: block; width: 82%; height: auto; margin: 0 auto; }
+.puppet img { position: absolute; left: 4%; bottom: 82%; width: 92%; transform-origin: 50% 90%; }
+.puppet .body { filter: drop-shadow(0 .6cqw 0 rgb(40 50 60 / .14)); }
+.arm { transform-box: fill-box; }
+.arm.left { transform-origin: 90% 10%; }
+.arm.right { transform-origin: 10% 10%; }
+/* Động tác chỉ chạy khi phim đang chiếu */
+.screen * { animation-play-state: paused; }
+.film-box.playing .screen *, .screen .actor { animation-play-state: running; }
+.talk img { animation: talk .34s ease-in-out infinite alternate; }
+@keyframes talk { from { transform: rotate(-3deg) scaleY(.98); } to { transform: rotate(3deg) scaleY(1.04); } }
+.puppet:not(.talk, .sleep) .move { animation: breathe 1.6s ease-in-out infinite alternate; }
+@keyframes breathe { to { transform: scaleY(1.02); } }
+.actor.jump .move { animation: jump .55s ease-out infinite alternate; }
+@keyframes jump { from { transform: scaleY(.95); } to { transform: translateY(-5cqw) scaleY(1.03); } }
+.actor.shake .move { animation: shake .3s ease-in-out infinite alternate; }
+@keyframes shake { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+.actor.sway .move { animation: shake 1.1s ease-in-out infinite alternate; }
+.actor.dance .move { animation: dance .45s ease-in-out infinite alternate; }
+@keyframes dance { from { transform: translateX(-3cqw) rotate(-9deg); } to { transform: translateX(3cqw) rotate(9deg); } }
+.actor.run .move { animation: run .26s ease-out infinite alternate; }
+@keyframes run { from { transform: rotate(5deg); } to { transform: translateY(-2.5cqw) rotate(8deg); } }
+.actor.munch img { animation: munch .28s ease-in-out infinite alternate; }
+@keyframes munch { to { transform: translateY(2cqw) scaleY(.95); } }
+.actor.pulse .move { animation: pulse .6s ease-in-out infinite alternate; }
+@keyframes pulse { to { transform: scale(1.12); } }
+.actor.drift .move, .drift { animation: drift 2.6s ease-in-out infinite alternate; }
+@keyframes drift { to { translate: 3px 0; } }
+.actor.wave .arm.right, .actor.dance .arm, .actor.run .arm { animation: wave .4s ease-in-out infinite alternate; }
+@keyframes wave { from { rotate: -95deg; } to { rotate: -135deg; } }
+.actor.dance .arm.left { animation-name: wave-left; }
+@keyframes wave-left { from { rotate: 135deg; } to { rotate: 95deg; } }
+.actor.run .arm { animation: swing .26s ease-in-out infinite alternate; }
+@keyframes swing { from { rotate: -25deg; } to { rotate: 35deg; } }
+/* Nằm nghiêng, đầu bên trái; dời lại cho người nằm giữa điểm đứng và chạm sàn */
+.actor.sleep { z-index: 4 !important; }
+.actor.sleep .move { transform: translate(17cqw, -13cqw) rotate(-84deg); }
+.actor.sleep::after { content: "z z"; position: absolute; left: 0; bottom: 125%; color: #fff; font-size: 9cqw; font-weight: 800; text-shadow: 0 .5cqw 0 #35413c; animation: float 1.2s ease-in-out infinite alternate; }
+@keyframes float { to { transform: translateY(-3cqw); opacity: .5; } }
+.actor.cry::after { content: ""; position: absolute; left: 24%; bottom: 105%; width: 5cqw; height: 7cqw; border-radius: 60% 60% 50% 50% / 80% 80% 40% 40%; background: #56b4ec; animation: tear .8s ease-in infinite; }
+@keyframes tear { from { transform: none; } to { transform: translateY(20cqw); opacity: 0; } }
+.actor.bubble .move { padding: 14%; border-radius: 50%; background: #fff; box-shadow: 0 .6cqw 0 rgb(40 50 60 / .16); }
+.actor.green img { filter: hue-rotate(62deg) saturate(.75) brightness(.95); }
+.snow i { position: absolute; top: -4%; width: 2.4cqw; height: 2.4cqw; border-radius: 50%; background: #fff; animation: fall 6s linear infinite; }
+@keyframes fall { to { transform: translate(4cqw, 135cqw); } }
+
+.sub { position: absolute; z-index: 4; inset: auto 2.5cqw 2.5cqw; display: grid; justify-items: center; gap: .5cqw; padding: 1.25cqw 2.5cqw 1.75cqw; border-radius: 1rem; background: rgb(22 32 30 / .82); color: #fff; text-align: center; }
+.film-box:not(.begun) .sub, .film-box:not(.zh-on, .vi-on) .sub, .film-box:not(.zh-on) .zh, .film-box:not(.vi-on) .vi { display: none; }
+.zh { font: 400 clamp(1.375rem, 7cqw, 2.125rem)/1.8 var(--kai); text-wrap: balance; }
+.zh ruby { margin-inline: .1em; border-radius: .3em; transition: color .12s; }
+.zh rt { font: 600 max(.9375rem, .5em)/1.1 "Baloo 2", system-ui, sans-serif; color: #bfe3d3; }
+.zh .now, .zh .now rt { color: #ffd34d; }
+.vi { font-size: clamp(1rem, 4.4cqw, 1.3125rem); line-height: 1.25; text-wrap: balance; }
+
+.poster { z-index: 5; display: grid; place-content: center; justify-items: center; gap: 5cqw; padding: 6cqw; background: rgb(22 32 30 / .42); color: #fff; text-align: center; transition: opacity .2s; }
+.poster h1 { font-size: clamp(1.75rem, 10cqw, 3rem); text-shadow: 0 .15rem 0 rgb(22 32 30 / .5); }
+/* Tên truyện nằm trên trời, không đè mặt nhân vật */
+.film-box:not(.begun) .poster { place-content: start center; grid-template-rows: 26cqw auto; align-items: center; padding-top: 5cqw; gap: 16cqw; }
+.begun .poster { background: rgb(22 32 30 / .2); }
+.begun .poster h1 { display: none; }
+.playing .poster { opacity: 0; pointer-events: none; }
+.big { display: grid; place-items: center; width: 5.5rem; height: 5.5rem; border-radius: 50%; background: #fff; box-shadow: 0 .35rem 0 #c9d1cd; color: var(--green); }
+.big svg { width: 3rem; height: 3rem; }
+.bars { display: grid; grid-auto-flow: column; gap: .35rem; padding-inline: .75rem; }
+.bars i { height: .5rem; border-radius: 1rem; background: linear-gradient(#22b783 0 0) no-repeat 0 / calc(var(--p, 0) * 100%) 100%, var(--line); }
+.knobs { display: flex; justify-content: center; align-items: center; gap: .5rem; }
+.knobs button { display: grid; place-items: center; min-width: 2.75rem; height: 2.75rem; padding-inline: .3rem; border: 2px solid transparent; border-radius: .9rem; color: var(--soft); font-weight: 700; }
+.knobs button:hover { background: var(--pale); }
+.knobs img { width: 1.75rem; height: 1.75rem; }
+.knobs [data-knob="play"] { width: 3.5rem; height: 3.25rem; border-radius: 1.1rem; background: var(--green); box-shadow: 0 .25rem 0 var(--green-d); color: #fff; }
+.knobs [data-knob="play"] svg { width: 2.1rem; height: 2.1rem; }
+.knobs [data-knob="play"]:active { translate: 0 .25rem; box-shadow: none; }
+.knobs [aria-pressed="true"] { background: #ecf9f2; border-color: #9bdcc2; color: var(--green-d); }
+.knobs [lang] { font-size: 1.375rem; }
+.hear .options, .ask .options { grid-template-columns: 1fr; }
+.hear .options button, .ask .options button { min-height: 4rem; padding: .7rem 1rem .5rem; font-size: 1.1875rem; line-height: 1.2; text-wrap: balance; }
 
 .options { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; width: 100%; }
 .syllable .options { grid-template-columns: repeat(var(--n), 1fr); }

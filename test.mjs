@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { TOPICS, WORDS, AVATARS, UI, img } from './words.js';
 import { PINYIN, audio, joined, spoken, split } from './pinyin.js';
-import { PATH, buildLesson, buildPinyin, isRight, pickOptions, stateOf, streak, week } from './lesson.js';
+import { CAST, STORIES, look } from './stories.js';
+import { PATH, buildLesson, buildPinyin, buildStory, isRight, pickOptions, stateOf, streak, week } from './lesson.js';
 
 /* Dữ liệu */
 assert.equal(new Set(WORDS.map(w => w.zi)).size, WORDS.length, 'không trùng từ');
@@ -61,6 +62,26 @@ for (const l of PINYIN) {
   for (const i of l.items) assert.ok(steps.some(s => s.type === 'meet' && s.word.py[0] === i.py));
 }
 
+/* Truyện: câu hỏi nào cũng có đúng một đáp án, các nghĩa trong truyện không trùng nhau */
+const LINES = STORIES.flatMap(s => s.lines);
+assert.equal(new Set(STORIES.map(s => s.name)).size, STORIES.length, 'tên truyện là khóa lưu tiến độ');
+for (const l of LINES) {
+  assert.equal(l.times.length, l.words.length, `${l.zi}: mỗi từ một mốc giờ`);
+  assert.ok(l.times.every((t, i) => !i || t > l.times[i - 1]), l.zi);
+  assert.ok(l.stage.every(a => CAST[a.name] || !/\p{L}/u.test(a.name)), `${l.zi}: diễn viên lạ`);
+}
+for (const l of LINES) for (const w of l.words) assert.equal([...w.zi].length, w.py.length, `${w.zi} trong ${l.zi}`);
+for (const s of STORIES) {
+  assert.equal(new Set(s.lines.map(l => l.vi)).size, s.lines.length, s.name);
+  const steps = buildStory(s);
+  assert.equal(steps.length, 6, s.name);
+  for (const { type, word, options } of steps.filter(x => x.options)) {
+    assert.ok(word.zi, `${s.name}: câu hỏi phải chỉ tới một câu trong truyện`);
+    assert.equal(new Set(options.map(o => o.vi)).size, 3, s.name);
+    assert.equal(options.filter(o => (type === 'ask' ? o.right : same(o, word))).length, 1, s.name);
+  }
+}
+
 /* Khóa bài */
 const states = dones => dones.map((_, i) => stateOf(dones, i)).join();
 assert.equal(states([true, false, false]), 'done,now,todo');
@@ -78,11 +99,11 @@ assert.deepEqual([week(at(2027, 1, 3))[0].key, week(at(2027, 1, 3))[6].key], ['2
 assert.equal(week(at(2027, 1, 4))[0].key, '2027-01-04');
 
 /* Tệp: đủ và không thừa */
-const files = [...WORDS.map(audio), ...sounds.map(py => audio({ py: [py] })), ...WORDS.map(w => w.img), ...TOPICS.map(t => t.img), ...[...AVATARS, ...UI].map(img)];
+const files = [...WORDS.map(audio), ...sounds.map(py => audio({ py: [py] })), ...LINES.map(l => l.audio), ...LINES.flatMap(l => l.stage.map(a => look(a.name))), ...STORIES.map(s => s.img), ...WORDS.map(w => w.img), ...TOPICS.map(t => t.img), ...[...AVATARS, ...UI].map(img)];
 // Hình tròn màu dạng SVG chỉ vài trăm byte.
 const missing = [...new Set(files)].filter(f => !existsSync(f) || statSync(f).size < (f.endsWith('.svg') ? 100 : 500));
 assert.deepEqual(missing, [], `thiếu ${missing.length} tệp`);
-const extra = ['audio/tu', 'audio/am', 'img'].flatMap(d => readdirSync(d).map(f => `${d}/${f}`)).filter(f => !files.includes(f));
+const extra = ['audio/tu', 'audio/am', 'audio/truyen', 'img'].flatMap(d => readdirSync(d).map(f => `${d}/${f}`)).filter(f => !files.includes(f));
 assert.deepEqual(extra, [], 'tệp thừa');
 
-console.log(`OK: ${TOPICS.length} chủ đề, ${WORDS.length} từ, ${PINYIN.length} bài pinyin, ${new Set(sounds).size} âm`);
+console.log(`OK: ${TOPICS.length} chủ đề, ${WORDS.length} từ, ${PINYIN.length} bài pinyin, ${new Set(sounds).size} âm, ${STORIES.length} truyện`);

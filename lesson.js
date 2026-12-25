@@ -68,6 +68,16 @@ export function buildPinyin({ items, drills }) {
   else steps.push(...shuffle(items).slice(0, 4).map(x => ({ type: 'write', word: sound(x.py) })));
   return steps;
 }
+
+// Xem phim, rồi trắc nghiệm: 2 câu nghe chọn nghĩa, 3 câu hỏi về truyện.
+export function buildStory(story) {
+  const { lines, asks } = story;
+  return [
+    { type: 'film', story },
+    ...shuffle(lines).slice(0, 2).map(word => ({ type: 'hear', word, options: shuffle([word, ...shuffle(lines.filter(l => l !== word)).slice(0, 2)]) })),
+    ...asks.map(({ line, question, answers }) => ({ type: 'ask', word: line, question, options: shuffle(answers.map((vi, i) => ({ vi, right: !i }))) })),
+  ];
+}
 export const sameSound = group => group.every(py => split(py).base === split(group[0]).base);
 
 // Chấm phần chữ, bỏ qua dấu thanh và dấu cách. ü gõ là v hoặc ü.
