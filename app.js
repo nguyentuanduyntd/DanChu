@@ -49,7 +49,7 @@ function ding(right) {
 }
 
 /* ---------- Mảnh giao diện dùng chung ---------- */
-const pic = (src, cls = '') => `<img class="pic ${cls}" src="${src}" alt="" width="128" height="128" draggable="false">`;
+const pic = (src, cls = '') => `<img class="pic ${cls}" src="${src}" alt="" width="128" height="128" loading="lazy" draggable="false">`;
 const icon = (body, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none">${body}</svg>`;
 const ICON = {
   speaker: icon('<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.2a8 8 0 0 1 0 11.6"/>'),
@@ -77,12 +77,14 @@ const wordCard = w => `
   ${pic(w.img, 'hero')}
   ${hanzi(w)}
   <p class="meaning">${w.vi}</p>
-  ${spoken(w.py) ? `<p>Khi nói đọc thành ${latin(spoken(w.py).join(' '))}</p>` : ''}
+  ${spoken(w) ? `<p>Khi nói đọc thành ${latin(spoken(w).join(' '))}</p>` : ''}
   ${listenButtons()}`;
-const soundCard = ({ part, py: [py], note }) => `
+// Đường giọng vẽ theo âm nghe được, nên từ có biến điệu thì khác dấu trên chữ.
+const heard = py => spoken(WORDS.find(w => w.py.length > 1 && w.py.join() === py.join()) ?? { py }) ?? py;
+const soundCard = ({ part, py, note }) => `
   <p class="part">${part}</p>
-  ${tone(py)}
-  <h1 class="sound" tabindex="-1">${latin(py)}</h1>
+  <div class="tones">${heard(py).map(tone).join('')}</div>
+  <h1 class="sound" tabindex="-1">${latin(joined(py))}</h1>
   <p class="note">${note}</p>
   ${listenButtons()}`;
 const talk = inside => `<div class="talk">${pic(img('🐼'))}<div class="say-box">${inside}</div></div>`;
@@ -169,7 +171,7 @@ function listHome(page, list, name, unit, art) {
     nodes: list.map((l, i) => ({ state: stateOf(dones, i), href: `${page}/${i}`, art: art(l), label: `Bài ${i + 1}: ${l.name}`, name: l.name })),
   }]);
 }
-const pinyinHome = () => listHome('pinyin', PINYIN, 'Pinyin cơ bản', 'bài', ({ items: [{ part, py }] }) => `<b>${latin(part.length < 3 ? part : py)}</b>`);
+const pinyinHome = () => listHome('pinyin', PINYIN, 'Pinyin cơ bản', 'bài', ({ items: [{ part, py }] }) => `<b>${part.length < 4 ? latin(part) : `<small>${latin(joined(py))}</small>`}</b>`);
 const storyHome = () => listHome('truyen', STORIES, 'Nghe truyện', 'truyện', s => pic(s.img));
 
 function topicPage(index) {
@@ -243,7 +245,7 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
     if (!queue.length) return finish();
     const { type, word, words, options, story, question } = queue[0];
     const reading = READ.includes(type);
-    const contour = word && !word.zi && options && sameSound(options.map(o => o.py[0]));
+    const contour = word && !word.zi && options && sameSound(options.map(o => o.py));
     const body = {
       meet: () => (word.zi ? `<p class="tag">Từ mới</p>${wordCard(word)}` : soundCard(word)),
       look: () => `
@@ -274,7 +276,7 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
       if (type === 'hear' || type === 'ask') return o.vi;
       if (type === 'look') return `<b lang="zh-CN">${o.zi}</b>${again ? '' : latin(joined(o.py))}`;
       if (o.zi) return `${pic(o.img)}<small>${o.vi}</small>`;
-      return `${contour ? tone(o.py[0]) : ''}${latin(o.py[0])}`;
+      return `${contour ? tone(o.py[0]) : ''}${latin(joined(o.py))}`;
     };
     show(`
       <div class="top">
@@ -282,7 +284,7 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
         <progress max="${done + queue.length}" value="${done}" aria-label="Tiến độ"></progress>
         <span class="hearts">${pic(img('❤'))}<b>${hearts}</b><span class="sr"> tim</span></span>
       </div>
-      <div class="step ${type} ${word && !word.zi ? 'syllable' : 'word'}">
+      <div class="step ${type} ${word && !word.zi ? 'syllable' : 'word'} ${word && !word.zi && word.py.length > 1 ? 'long' : ''}">
         ${body}
         ${options ? `<div class="options" style="--n:${options.length}">${options.map((o, i) => `<button type="button" data-option="${i}">${face(o)}</button>`).join('')}</div>` : ''}
       </div>

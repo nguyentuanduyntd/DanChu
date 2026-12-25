@@ -33,5 +33,6 @@ with tempfile.TemporaryDirectory() as tmp:
     out = Merger().merge(parts)
 out.flavor = "woff2"
 out.save(ROOT / "fonts" / "wenkai.woff2")
+sys.stdout.reconfigure(encoding="utf-8")
 print(len(need), "chữ", "thiếu:", "".join(map(chr, left)))
 sys.exit(bool(left))

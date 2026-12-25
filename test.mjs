@@ -18,19 +18,24 @@ for (const w of WORDS) {
 }
 // Âm tiết hợp lệ: chỉ chữ thường và nhiều nhất một dấu thanh.
 const sounds = PINYIN.flatMap(l => [...l.items.map(i => i.py), ...l.drills.flat()]);
-for (const py of [...WORDS.flatMap(w => w.py), ...sounds]) {
+for (const py of [...WORDS.flatMap(w => w.py), ...sounds.flat()]) {
   assert.match(split(py).base, /^[a-z]+$/, py);
   assert.ok((py.normalize('NFD').match(/[\u0304\u0301\u030c\u0300]/g) ?? []).length <= 1, py);
 }
-for (const l of PINYIN) for (const g of l.drills) assert.equal(new Set(g).size, g.length, `${l.name}: ${g}`);
+for (const l of PINYIN) for (const g of l.drills) assert.equal(new Set(g.map(String)).size, g.length, `${l.name}: ${g}`);
+// Các bài pinyin dạy đủ thanh mẫu, vần và các cách viết với y, w.
+const taught = new Set(PINYIN.flatMap(l => l.items.flatMap(i => i.part.split(' '))));
+const all = 'b p m f d t n l g k h j q x zh ch sh r z c s a o e i u ü er ai ei ao ou ia ie iao iu ian iang in ing iong ua uo uai ui uan uang un ong üe üan ün an ang en eng yi ya ye yao you yan yang yin ying yong yu yue yuan yun wu wa wo wai wei wan wang wen weng zhi chi shi ri zi ci si';
+assert.deepEqual(all.split(' ').filter(p => !taught.has(p)), [], 'âm chưa dạy');
 
 /* Pinyin */
 assert.deepEqual(split('lǜ'), { tone: 4, base: 'lv' });
 assert.deepEqual(split('zi'), { tone: 5, base: 'zi' });
 assert.equal(joined(['nǚ', 'ér']), "nǚ'ér");
 assert.equal(joined(['xī', 'guā']), 'xīguā');
-assert.deepEqual(spoken(['nǐ', 'hǎo']), ['ní', 'hǎo']);
-assert.equal(spoken(['xī', 'guā']), null);
+const say = zi => spoken(WORDS.find(w => w.zi === zi))?.join(' ');
+assert.deepEqual(['你好', '不客气', '一样', '一起', '一点', '第一', '西瓜', '不', '一'].map(say), ['ní hǎo', 'bú kè qi', 'yí yàng', 'yì qǐ', 'yì diǎn', undefined, undefined, undefined, undefined]);
+assert.deepEqual(spoken({ py: ['nǐ', 'hǎo'] }), ['ní', 'hǎo']);
 
 /* Chấm phần gõ */
 for (const ok of ['nihao', 'ni hao', 'Nǐ hǎo', 'ní hảo']) assert.ok(isRight(ok, ['nǐ', 'hǎo']), ok);
@@ -59,7 +64,7 @@ for (const t of TOPICS) for (const w of t.words) assert.equal(pickOptions(w, t.w
 for (const l of PINYIN) {
   const steps = buildPinyin(l);
   check(steps);
-  for (const i of l.items) assert.ok(steps.some(s => s.type === 'meet' && s.word.py[0] === i.py));
+  for (const i of l.items) assert.ok(steps.some(s => s.type === 'meet' && s.word.py === i.py));
 }
 
 /* Truyện: câu hỏi nào cũng có đúng một đáp án, các nghĩa trong truyện không trùng nhau */
@@ -99,11 +104,11 @@ assert.deepEqual([week(at(2027, 1, 3))[0].key, week(at(2027, 1, 3))[6].key], ['2
 assert.equal(week(at(2027, 1, 4))[0].key, '2027-01-04');
 
 /* Tệp: đủ và không thừa */
-const files = [...WORDS.map(audio), ...sounds.map(py => audio({ py: [py] })), ...LINES.map(l => l.audio), ...LINES.flatMap(l => l.stage.map(a => look(a.name))), ...STORIES.map(s => s.img), ...WORDS.map(w => w.img), ...TOPICS.map(t => t.img), ...[...AVATARS, ...UI].map(img)];
+const files = [...WORDS.map(audio), ...sounds.map(py => audio({ py })), ...LINES.map(l => l.audio), ...LINES.flatMap(l => l.stage.map(a => look(a.name))), ...STORIES.map(s => s.img), ...WORDS.map(w => w.img), ...TOPICS.map(t => t.img), ...[...AVATARS, ...UI].map(img)];
 // Hình tròn màu dạng SVG chỉ vài trăm byte.
 const missing = [...new Set(files)].filter(f => !existsSync(f) || statSync(f).size < (f.endsWith('.svg') ? 100 : 500));
 assert.deepEqual(missing, [], `thiếu ${missing.length} tệp`);
 const extra = ['audio/tu', 'audio/am', 'audio/truyen', 'img'].flatMap(d => readdirSync(d).map(f => `${d}/${f}`)).filter(f => !files.includes(f));
 assert.deepEqual(extra, [], 'tệp thừa');
 
-console.log(`OK: ${TOPICS.length} chủ đề, ${WORDS.length} từ, ${PINYIN.length} bài pinyin, ${new Set(sounds).size} âm, ${STORIES.length} truyện`);
+console.log(`OK: ${TOPICS.length} chủ đề, ${WORDS.length} từ, ${PINYIN.length} bài pinyin, ${new Set(sounds.map(String)).size} âm, ${STORIES.length} truyện`);

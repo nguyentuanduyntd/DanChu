@@ -93,6 +93,7 @@ section:nth-of-type(even) .path { --dir: -1; }
 .node { position: relative; display: grid; place-items: center; width: 5rem; height: 4.6rem; margin-bottom: .5rem; border-radius: 50%; background: radial-gradient(closest-side, var(--face, #fff6da) 80%, var(--rim, var(--gold)) 82%); box-shadow: 0 .5rem 0 #d99c0f; text-decoration: none; }
 .node > .pic { width: 3rem; }
 .node b { font-size: 1.625rem; font-weight: 800; line-height: 1; padding-top: .3rem; color: #4a3500; }
+.node b small { font-size: 1.0625rem; color: inherit; }
 .node:is(a):active { translate: 0 .4rem; box-shadow: 0 .1rem 0 #d99c0f; }
 .node.now { --face: #fff; --rim: var(--c); margin-top: 3rem; box-shadow: 0 .5rem 0 var(--d); outline: .45rem solid var(--line); outline-offset: .55rem; }
 .node.now:active { box-shadow: 0 .1rem 0 var(--d); }
@@ -171,7 +172,9 @@ progress::-moz-progress-bar { background: #22b783; border-radius: 1rem; }
 .say-box > b { font-size: 1.3125rem; font-weight: 700; text-wrap: balance; }
 .say-box .say { margin: 0; padding-bottom: .3rem; }
 .syllable.meet .tone { width: 6rem; height: 3.6rem; margin-top: 1rem; stroke-width: 2.6; }
+.tones { display: flex; gap: .5rem; }
 .sound { font-size: clamp(4rem, 20vw, 5.5rem); line-height: 1.1; }
+.long .sound { font-size: clamp(2.75rem, 13vw, 4rem); }
 .note { max-width: 22rem; font-size: 1.1875rem; text-wrap: balance; }
 .say { display: flex; justify-content: center; align-items: center; gap: .8rem; margin-top: .4rem; }
 .round { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 1.2rem; background: #2174b8; box-shadow: 0 .3rem 0 #17588f; color: #fff; }
@@ -272,6 +275,9 @@ progress::-moz-progress-bar { background: #22b783; border-radius: 1rem; }
 .options { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; width: 100%; }
 .syllable .options { grid-template-columns: repeat(var(--n), 1fr); }
 .syllable .options:has(:nth-child(4)) { grid-template-columns: 1fr 1fr; }
+.syllable.long .options { grid-template-columns: 1fr 1fr; }
+.syllable.long .options:has(:nth-child(3)):not(:has(:nth-child(4))) { grid-template-columns: 1fr; }
+.long .options button { min-height: 4rem; }
 .options button { display: grid; justify-items: center; align-content: center; min-height: 5.25rem; min-width: 0; padding: .5rem; overflow-wrap: anywhere; }
 .options button:disabled, .pairs button:disabled { color: inherit; cursor: default; }
 .options button:disabled:not(.right, .wrong) { opacity: .45; }

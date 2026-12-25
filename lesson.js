@@ -51,12 +51,12 @@ export function pickOptions(word, topicWords) {
 
 // Bài pinyin: cứ 3 âm mới thì nghe thử ngay, rồi phân biệt các âm dễ nhầm, cuối cùng nghe và gõ lại.
 export function buildPinyin({ items, drills }) {
-  const sound = py => ({ py: [py] });
+  const sound = py => ({ py });
   const listen = (group, py = shuffle(group)[0]) => ({ type: 'listen', word: sound(py), options: shuffle(group).map(sound) });
   const steps = [];
   for (let i = 0; i < items.length; i += 3) {
     const met = items.slice(i, i + 3);
-    steps.push(...met.map(item => ({ type: 'meet', word: { ...item, py: [item.py] } })));
+    steps.push(...met.map(item => ({ type: 'meet', word: item })));
     // Nhóm cuối có thể chỉ còn 1 âm: mượn thêm âm ở nhóm trước.
     const group = items.slice(Math.max(0, i + met.length - 3), i + met.length).map(x => x.py);
     steps.push(...shuffle(met).slice(0, 2).map(x => listen(group, x.py)));
@@ -78,7 +78,7 @@ export function buildStory(story) {
     ...asks.map(({ line, question, answers }) => ({ type: 'ask', word: line, question, options: shuffle(answers.map((vi, i) => ({ vi, right: !i }))) })),
   ];
 }
-export const sameSound = group => group.every(py => split(py).base === split(group[0]).base);
+export const sameSound = group => group.every(py => py.length === 1 && split(py[0]).base === split(group[0][0]).base);
 
 // Chấm phần chữ, bỏ qua dấu thanh và dấu cách. ü gõ là v hoặc ü.
 // Bộ gõ Telex biến "yanjing" thành "yạning": có dấu tiếng Việt thì trả dấu về phím đã bấm rồi so các chữ cái.
