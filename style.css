@@ -73,10 +73,11 @@ svg { width: 1.75rem; height: 1.75rem; flex: none; stroke: currentColor; stroke-
 .field input, #write input { width: 100%; min-height: 3.5rem; padding: 0 1rem; background: var(--pale); border: 2px solid var(--line); border-radius: 1rem; font-weight: 800; font-size: 1.3125rem; }
 .field input:focus, #write input:focus { outline: none; border-color: #1cb0f6; background: #fff; }
 .avatars { border: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: .35rem; }
-.avatars label { cursor: pointer; padding: .3rem; border-radius: 1rem; border: 2px solid transparent; }
-.avatars label:hover { background: var(--pale); }
-.avatars label:has(:checked) { border-color: var(--sky-line); background: var(--sky); }
-.avatars label:has(:focus-visible) { outline: 3px solid #1cb0f6; outline-offset: 2px; }
+.avatars label { cursor: pointer; }
+.avatars .pic { padding: .3rem; border: 3px solid transparent; border-radius: 1rem; }
+.avatars label:hover .pic { background: var(--pale); }
+.avatars input:checked + .pic { border-color: #1cb0f6; background: var(--sky); }
+.avatars input:focus-visible + .pic { outline: 3px solid #1cb0f6; outline-offset: 2px; }
 
 /* Trang chính: con đường bài học, số ngày và số từ, thanh menu */
 .home { --under: 3.5rem; max-width: 37rem; margin: auto; padding: 0 1rem 14.5rem; }
@@ -252,6 +253,8 @@ progress::-moz-progress-bar { background: var(--lime); border-radius: 1rem; }
 .puppet .body { display: block; width: 82%; height: auto; margin: 0 auto; overflow: visible; }
 .puppet img { position: absolute; left: 4%; bottom: 82%; width: 92%; transform-origin: 50% 90%; }
 .screen .body { filter: drop-shadow(0 .6cqw 0 rgb(40 50 60 / .14)); }
+.puppet .low { bottom: 72%; }
+.puppet .whole { left: -18%; bottom: 0; width: 136%; }
 .arm { transform-box: fill-box; }
 .arm.left { transform-origin: 90% 10%; }
 .arm.right { transform-origin: 10% 10%; }

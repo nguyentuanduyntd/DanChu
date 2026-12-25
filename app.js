@@ -1,7 +1,7 @@
 import { TOPICS, WORDS, AVATARS, img } from './words.js';
 import { PINYIN, audio, joined, spoken, split } from './pinyin.js';
-import { STORIES } from './stories.js';
-import { figure, filmHtml, wireFilm } from './film.js';
+import { STORIES, look } from './stories.js';
+import { figure, filmHtml, pet, wireFilm } from './film.js';
 import { PATH, LESSON_SIZE, buildLesson, buildPinyin, buildStory, dayKey, isRight, sameSound, shuffle, stateOf, streak, week } from './lesson.js';
 
 const app = document.getElementById('app');
@@ -97,8 +97,9 @@ const soundCard = ({ part, py, note }) => `
   <h1 class="sound" tabindex="-1">${latin(joined(py))}</h1>
   <p class="note">${note}</p>
   ${listenButtons()}`;
-const friend = (name, cls = '') => `<div class="figure puppet ${cls}" aria-hidden="true">${figure(name)}</div>`;
-const talk = inside => `<div class="talk">${friend('trúc')}<div class="say-box">${inside}</div></div>`;
+const friend = (art, cls = '') => `<div class="figure puppet ${cls}" aria-hidden="true">${art}</div>`;
+const buddy = cls => friend(pet(me?.avatar ?? AVATARS[0]), cls); // con vật người học đã chọn
+const talk = (inside, cls) => `<div class="talk">${buddy(cls)}<div class="say-box">${inside}</div></div>`;
 const wireListen = (root, say) => root.querySelectorAll('[data-say]').forEach(b => b.onclick = () => say(+b.dataset.say));
 const wireCards = () => $$('[data-word]').forEach(b => b.onclick = () => openCard(WORDS.find(w => w.zi === b.dataset.word)));
 
@@ -120,7 +121,7 @@ card.onclick = e => { if (e.target === card) card.close(); };
 function setup() {
   show(`
     <form>
-      ${talk(`<h1 tabindex="-1">${me ? 'Bạn muốn đổi gì?' : 'Chào bạn! Bạn tên gì?'}</h1>`)}
+      ${talk(`<h1 tabindex="-1">${me ? 'Bạn muốn đổi gì?' : 'Chào bạn! Bạn tên gì?'}</h1>`, 'wave')}
       <label class="field">Tên của bạn<input name="name" maxlength="16" autocomplete="nickname" required></label>
       <fieldset class="avatars">
         <legend class="sr">Chọn avatar</legend>
@@ -131,6 +132,7 @@ function setup() {
     </form>`, 'setup');
   const form = $('form');
   form.name.value = me?.name ?? '';
+  form.onchange = e => { if (e.target.name === 'avatar') $('.figure').innerHTML = pet(e.target.value); };
   form.onsubmit = e => {
     e.preventDefault();
     const name = form.name.value.trim();
@@ -146,17 +148,18 @@ const wordsDone = () => PATH.map(l => l.words.every(w => me.learned[w.zi]));
 const listDone = (page, list) => list.map(l => !!me[page][l.name]); // page: 'pinyin' hoặc 'truyen'
 
 const weekRow = () => `<ul class="week" aria-label="Các ngày đã học tuần này">${week().map(d => `<li>${me.days[d.key] ? `${pic(img('🔥'))}<span class="sr">đã học</span>` : '<i></i>'}${d.name}</li>`).join('')}</ul>`;
-const FRIENDS = ['thỏ', 'mèo', 'nữ', 'chó', 'nam'];
+const FRIENDS = ['trúc', 'thỏ', 'mèo', 'nữ', 'chó', 'nam'];
 
 // units: mỗi chủ đề một biển tên và các nút bài của nó. Nút có state done, now hoặc todo (còn khóa).
 function home(page, title, units) {
   const tab = (hash, label, art) => `<a href="#${hash}" ${hash === page ? 'aria-current="page"' : ''}>${art}<span>${label}</span></a>`;
   const nodes = units.flatMap(u => u.nodes);
   const now = nodes.findIndex(n => n.state === 'now');
+  const others = FRIENDS.filter(name => look(name) !== img(me.avatar));
   let friends = 0;
-  // Gấu trúc đứng cạnh bài đang học, bạn khác đứng ở các khúc cong, bên phía đường còn trống.
-  const beside = (n, i) => (n.state === 'now' ? friend('trúc', 'wave')
-    : i % 4 === 2 && Math.abs(nodes.indexOf(n) - now) > 1 ? friend(FRIENDS[friends++ % FRIENDS.length], n.state === 'todo' ? 'far' : '') : '');
+  // Con vật đã chọn đứng cạnh bài đang học, bạn khác đứng ở các khúc cong, bên phía đường còn trống.
+  const beside = (n, i) => (n.state === 'now' ? buddy('wave')
+    : i % 4 === 2 && Math.abs(nodes.indexOf(n) - now) > 1 ? friend(figure(others[friends++ % others.length]), n.state === 'todo' ? 'far' : '') : '');
   show(`
     <h1 class="sr" tabindex="-1">${title}</h1>
     <nav class="menu" aria-label="Mục học"><b class="logo" aria-hidden="true">dán chữ</b>${tab('', 'Từ vựng', TAB[''])}${tab('pinyin', 'Pinyin', TAB.pinyin)}${tab('truyen', 'Truyện', TAB.truyen)}${tab('ho-so', 'Hồ sơ', pic(img(me.avatar)))}</nav>
@@ -178,10 +181,10 @@ function home(page, title, units) {
     </div>`, 'home');
   $$('.node').forEach((b, i) => b.onclick = () => {
     const { state, title, text, href } = nodes[i];
-    const open = b.ariaExpanded === 'true';
+    const open = b.getAttribute('aria-expanded') === 'true';
     closePop();
     if (open) return;
-    b.ariaExpanded = 'true';
+    b.setAttribute('aria-expanded', true);
     b.insertAdjacentHTML('afterend', `
       <div class="pop ${state}"><h3>${title}</h3><p>${state === 'todo' ? 'Học xong các bài phía trên để mở bài này.' : text}</p>
         ${state === 'todo' ? '<button type="button" class="main" disabled>Còn khóa</button>' : `<a class="main" href="#${href}">${state === 'done' ? 'Ôn lại' : 'Bắt đầu'}</a>`}
@@ -194,7 +197,7 @@ function home(page, title, units) {
 function closePop() {
   const pop = $('.pop');
   if (!pop) return;
-  pop.previousElementSibling.ariaExpanded = 'false';
+  pop.previousElementSibling.setAttribute('aria-expanded', false);
   pop.remove();
 }
 addEventListener('click', e => { if (!e.target.closest('.path li')) closePop(); });
@@ -359,7 +362,7 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
     let chosen;
     $$('[data-option]').forEach((b, i) => b.onclick = () => {
       chosen = i;
-      $$('[data-option]').forEach((o, j) => { o.ariaPressed = String(j === i); });
+      $$('[data-option]').forEach((o, j) => { o.setAttribute('aria-pressed', j === i); });
       $('#check').disabled = false;
       if (type === 'look') speak(options[i]);
     });
@@ -419,7 +422,7 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
     const asked = steps.filter(s => !READ.includes(s.type)).length;
     const href = nextHref();
     show(`
-      ${friend('trúc', 'cheer')}
+      ${buddy('cheer')}
       <h1 tabindex="-1">${title}</h1>
       <dl class="score">
         <div><dt>${score[1]}</dt><dd>${score[0]}</dd></div>

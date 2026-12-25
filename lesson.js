@@ -34,7 +34,7 @@ export function buildLesson(words, topicWords, review) {
   if (review) steps.push(...words.map(as('look')));
   else for (let i = 0; i < words.length; i += 2) {
     const pair = words.slice(i, i + 2);
-    steps.push(...pair.map(word => ({ type: 'meet', word })), ...pair.toReversed().map(as('look')));
+    steps.push(...pair.map(word => ({ type: 'meet', word })), ...[...pair].reverse().map(as('look')));
   }
   steps.push(...shuffle(words).map(as('listen')), { type: 'pair', words }, ...shuffle(words).map(as('write')));
   return steps;

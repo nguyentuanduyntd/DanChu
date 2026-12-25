@@ -1,6 +1,7 @@
 // Chiếu một truyện như phim hoạt hình: bối cảnh vẽ bằng SVG, nhân vật là hình emoji gắn thêm thân, phụ đề chạy theo giọng đọc.
 import { CAST, look } from './stories.js';
 import { joined } from './pinyin.js';
+import { img } from './words.js';
 
 const GAP = 550; // nghỉ giữa hai câu, mili giây
 
@@ -30,21 +31,46 @@ const snow = Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 37) % 1
 
 /* ---------- Nhân vật ---------- */
 const arm = (side, shirt, skin) => `<g class="arm ${side}"><path d="M${side === 'left' ? '34 20 L16 44' : '66 20 L84 44'}" stroke="${shirt}" stroke-width="15" stroke-linecap="round"/><circle cx="${side === 'left' ? 14 : 86}" cy="47" r="7.500" fill="${skin}"/></g>`;
+// Thân thú: màu lông, màu tay chân, màu bụng, rồi đuôi và vằn vẽ thêm.
+const tail = (color, wide = 9) => `<path d="M76 62C92 64 97 52 93 38" fill="none" stroke="${color}" stroke-width="${wide}" stroke-linecap="round"/>`;
+const stripes = `<path d="M18 38l11 3M17 49l11 1M20 60l10-2M82 38l-11 3M83 49l-11 1M80 60l-10-2" stroke="#2f2f2f" stroke-width="4" stroke-linecap="round"/>`;
+const PETS = {
+  '🐯': ['#ff8e01', '#f08200', '#ffe6cf', tail('#ff8e01') + '<path d="M87 57l4 6M90.500 49l9 1" stroke="#2f2f2f" stroke-width="3.500"/>', stripes],
+  '🐰': ['#b5c2c8', '#a2b1b8', '#ffffff'],
+  '🐵': ['#b6885a', '#a4784c', '#ffcd88', tail('#a4784c', 7)],
+  '🐶': ['#ffe3b8', '#f0cd98', '#fff6e4', tail('#865b51')],
+  '🐱': ['#ffc022', '#f2b20f', '#fff1c9', tail('#ffc022')],
+  '🦊': ['#ff6011', '#4a4a4c', '#ffffff', tail('#ff6011', 17) + '<path d="M93.500 41 93 37" stroke="#fff" stroke-width="16" stroke-linecap="round"/>'],
+  '🐨': ['#a8a8aa', '#97989b', '#e9e9ea'],
+  '🐸': ['#b7d019', '#a4bc12', '#f0f6c0'],
+  '🦁': ['#fec000', '#efb200', '#ffe9ac', tail('#fec000', 7) + oval(92, 36, 7, 8, '#865c50')],
+  '🐲': ['#12ad53', '#0f9547', '#ffd97a', tail('#12ad53', 12) + '<path d="M89 65l9 2-3-9zM98 53l7-2-6-6z" fill="#fdb20d"/>', '<path d="M34 42h32M31 51h38M34 60h32" stroke="#f0b43c" stroke-width="2.500" stroke-linecap="round"/>'],
+};
+const svg = inside => `<svg class="body" viewBox="0 0 100 82" aria-hidden="true">${inside}</svg>`;
+const BODY = 'M50 6C28 6 16 27 16 46C16 64 31 72 50 72S84 64 84 46C84 27 72 6 50 6z';
 const FUR = '#4d4d4d'; // cùng màu tai và viền của hình đầu gấu trúc
-const panda = `
-  <svg class="body" viewBox="0 0 100 82" aria-hidden="true">
-    ${rect(21, 52, 25, 29, FUR, 12)}${rect(54, 52, 25, 29, FUR, 12)}
-    <path d="M50 6C28 6 16 27 16 46C16 64 31 72 50 72S84 64 84 46C84 27 72 6 50 6z" fill="#fff" stroke="${FUR}" stroke-width="3.6"/>
-    <path d="M50 6C34 6 24 16 19 30Q50 41 81 30C76 16 66 6 50 6z" fill="${FUR}"/>
-    ${arm('left', FUR, FUR)}${arm('right', FUR, FUR)}
-  </svg>`;
-const body = ([, shirt, skin]) => !shirt ? panda : `
-  <svg class="body" viewBox="0 0 100 82" aria-hidden="true">
-    <g fill="#4a5568">${rect(32, 54, 14, 25, '#4a5568', 6)}${rect(54, 54, 14, 25, '#4a5568', 6)}</g>
-    ${arm('left', shirt, skin)}${arm('right', shirt, skin)}
-    <path d="M30 24Q30 8 50 8T70 24L74 58Q74 66 66 66H34Q26 66 26 58z" fill="${shirt}"/>
-  </svg>`;
-export const figure = name => `<div class="move">${CAST[name] ? body(CAST[name]) : ''}<img src="${look(name)}" alt="" width="128" height="128" loading="lazy" draggable="false"></div>`;
+const panda = svg(`
+  ${rect(21, 52, 25, 29, FUR, 12)}${rect(54, 52, 25, 29, FUR, 12)}
+  <path d="${BODY}" fill="#fff" stroke="${FUR}" stroke-width="3.6"/>
+  <path d="M50 6C34 6 24 16 19 30Q50 41 81 30C76 16 66 6 50 6z" fill="${FUR}"/>
+  ${arm('left', FUR, FUR)}${arm('right', FUR, FUR)}`);
+const animal = ([fur, limb, belly, behind = '', marks = '']) => svg(`
+  ${behind}${rect(21, 52, 25, 29, limb, 12)}${rect(54, 52, 25, 29, limb, 12)}
+  <path d="${BODY}" fill="${fur}"/>${oval(50, 50, 21, 19, belly)}${marks}
+  ${arm('left', limb, limb)}${arm('right', limb, limb)}`);
+const person = (shirt, skin) => svg(`
+  <g fill="#4a5568">${rect(32, 54, 14, 25, '#4a5568', 6)}${rect(54, 54, 14, 25, '#4a5568', 6)}</g>
+  ${arm('left', shirt, skin)}${arm('right', shirt, skin)}
+  <path d="M30 24Q30 8 50 8T70 24L74 58Q74 66 66 66H34Q26 66 26 58z" fill="${shirt}"/>`);
+const doll = (body, face, cls = '') => `<div class="move">${body}<img class="${cls}" src="${face}" alt="" width="128" height="128" loading="lazy" draggable="false"></div>`;
+// Diễn viên trong phim, theo tên trong CAST.
+export const figure = name => {
+  const [, shirt, skin] = CAST[name] ?? [];
+  return doll(!CAST[name] ? '' : shirt ? person(shirt, skin) : panda, look(name));
+};
+// Con vật người học chọn làm nhân vật. Hình chim cánh cụt đã có sẵn cả thân; hình đầu khỉ chừa trống phía dưới nên phải hạ xuống.
+export const pet = emoji => (emoji === '🐧' ? doll(svg(''), img(emoji), 'whole')
+  : doll(PETS[emoji] ? animal(PETS[emoji]) : panda, img(emoji), emoji === '🐵' ? 'low' : ''));
 function actor(name) {
   const el = document.createElement('div');
   el.innerHTML = figure(name);
