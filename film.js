@@ -30,7 +30,15 @@ const snow = Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 37) % 1
 
 /* ---------- Nhân vật ---------- */
 const arm = (side, shirt, skin) => `<g class="arm ${side}"><path d="M${side === 'left' ? '34 20 L16 44' : '66 20 L84 44'}" stroke="${shirt}" stroke-width="15" stroke-linecap="round"/><circle cx="${side === 'left' ? 14 : 86}" cy="47" r="7.500" fill="${skin}"/></g>`;
-const body = ([, shirt, skin]) => `
+const FUR = '#4d4d4d'; // cùng màu tai và viền của hình đầu gấu trúc
+const panda = `
+  <svg class="body" viewBox="0 0 100 82" aria-hidden="true">
+    ${rect(21, 52, 25, 29, FUR, 12)}${rect(54, 52, 25, 29, FUR, 12)}
+    <path d="M50 6C28 6 16 27 16 46C16 64 31 72 50 72S84 64 84 46C84 27 72 6 50 6z" fill="#fff" stroke="${FUR}" stroke-width="3.6"/>
+    <path d="M50 6C34 6 24 16 19 30Q50 41 81 30C76 16 66 6 50 6z" fill="${FUR}"/>
+    ${arm('left', FUR, FUR)}${arm('right', FUR, FUR)}
+  </svg>`;
+const body = ([, shirt, skin]) => !shirt ? panda : `
   <svg class="body" viewBox="0 0 100 82" aria-hidden="true">
     <g fill="#4a5568">${rect(32, 54, 14, 25, '#4a5568', 6)}${rect(54, 54, 14, 25, '#4a5568', 6)}</g>
     ${arm('left', shirt, skin)}${arm('right', shirt, skin)}

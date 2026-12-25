@@ -249,7 +249,7 @@ progress::-moz-progress-bar { background: var(--lime); border-radius: 1rem; }
 @keyframes enter { from { opacity: 0; } }
 .move { position: relative; transform-origin: 50% 100%; }
 .actor img { display: block; width: 100%; height: auto; }
-.puppet .body { display: block; width: 82%; height: auto; margin: 0 auto; }
+.puppet .body { display: block; width: 82%; height: auto; margin: 0 auto; overflow: visible; }
 .puppet img { position: absolute; left: 4%; bottom: 82%; width: 92%; transform-origin: 50% 90%; }
 .screen .body { filter: drop-shadow(0 .6cqw 0 rgb(40 50 60 / .14)); }
 .arm { transform-box: fill-box; }
@@ -278,9 +278,9 @@ progress::-moz-progress-bar { background: var(--lime); border-radius: 1rem; }
 .actor.drift .move, .drift { animation: drift 2.6s ease-in-out infinite alternate; }
 @keyframes drift { to { translate: 3px 0; } }
 .actor.wave .arm.right, .actor.dance .arm, .actor.run .arm { animation: wave .4s ease-in-out infinite alternate; }
-@keyframes wave { from { rotate: -95deg; } to { rotate: -135deg; } }
+@keyframes wave { from { rotate: -55deg; } to { rotate: -95deg; } }
 .actor.dance .arm.left { animation-name: wave-left; }
-@keyframes wave-left { from { rotate: 135deg; } to { rotate: 95deg; } }
+@keyframes wave-left { from { rotate: 95deg; } to { rotate: 55deg; } }
 .actor.run .arm { animation: swing .26s ease-in-out infinite alternate; }
 @keyframes swing { from { rotate: -25deg; } to { rotate: 35deg; } }
 /* Nằm nghiêng, đầu bên trái; dời lại cho người nằm giữa điểm đứng và chạm sàn */

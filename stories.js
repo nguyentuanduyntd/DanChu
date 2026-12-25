@@ -11,11 +11,11 @@ const EXTRA = Object.fromEntries(`
 小花 xiǎo huā|小龙 xiǎo lóng
 `.trim().split(/[|\n]/).map(x => [x.slice(0, x.indexOf(' ')), x.slice(x.indexOf(' ') + 1).split(' ')]));
 
-// Diễn viên có thân: hình đầu, màu áo, màu tay.
+// Diễn viên có thân: hình đầu, màu áo, màu tay. Không có màu áo thì là thân gấu trúc.
 export const CAST = {
   nam: ['👦', '#2f86c9', '#ffca28'], nữ: ['👧', '#ef8a3c', '#ffca28'], bạn: ['🧒', '#3aa679', '#ffca28'], em: ['👶', '#8fd0c0', '#ffca28'],
   embé: ['👧', '#8b6fd6', '#ffca28'], anh: ['👦', '#3aa679', '#ffca28'], mẹ: ['👩', '#8b6fd6', '#ffca28'], cô: ['👩', '#d9534a', '#ffca28'], bácsĩ: ['👨', '#ffffff', '#ffca28'],
-  mèo: ['🐱', '#4fb39a', '#ffc022'], chó: ['🐶', '#d9534a', '#e0a878'], thỏ: ['🐰', '#5a9bd8', '#f1f1f1'], trúc: ['🐼', '#8fcf6b', '#3b4348'],
+  mèo: ['🐱', '#4fb39a', '#ffc022'], chó: ['🐶', '#d9534a', '#e0a878'], thỏ: ['🐰', '#5a9bd8', '#f1f1f1'], trúc: ['🐼'],
 };
 export const look = name => img(CAST[name]?.[0] ?? name);
 
