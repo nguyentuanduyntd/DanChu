@@ -63,7 +63,8 @@ for (const l of PINYIN) {
 
 /* Tệp: đủ và không thừa */
 const files = [...WORDS.map(audio), ...sounds.map(py => audio({ py: [py] })), ...WORDS.map(w => w.img), ...TOPICS.map(t => t.img), ...[...AVATARS, '🐢'].map(img)];
-const missing = [...new Set(files)].filter(f => !existsSync(f) || statSync(f).size < 500);
+// Hình tròn màu dạng SVG chỉ vài trăm byte.
+const missing = [...new Set(files)].filter(f => !existsSync(f) || statSync(f).size < (f.endsWith('.svg') ? 100 : 500));
 assert.deepEqual(missing, [], `thiếu ${missing.length} tệp`);
 const extra = ['audio/tu', 'audio/am', 'img'].flatMap(d => readdirSync(d).map(f => `${d}/${f}`)).filter(f => !files.includes(f));
 assert.deepEqual(extra, [], 'tệp thừa');

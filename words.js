@@ -228,7 +228,7 @@ const RAW = `
 `;
 
 export const AVATARS = [...'🐼🐯🐰🐵🐶🐱🦊🐨🐸🐧🦁🐲'];
-export const img = emoji => `img/${[...emoji].filter(c => c !== '\ufe0f').map(c => c.codePointAt(0).toString(16)).join('-')}.webp`;
+export const img = emoji => `img/${[...emoji].filter(c => c !== '\ufe0f').map(c => c.codePointAt(0).toString(16)).join('-')}.svg`;
 
 export const TOPICS = RAW.trim().split(/^# /m).slice(1).map(block => {
   const [head, ...rows] = block.trim().split('\n');

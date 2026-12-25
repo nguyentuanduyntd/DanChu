@@ -43,12 +43,11 @@ function ding(right) {
 }
 
 /* ---------- Mảnh giao diện dùng chung ---------- */
-const sticker = (src, cls = '') => `<img class="sticker ${cls}" src="${src}" alt="" width="288" height="288" draggable="false">`;
+const pic = (src, cls = '') => `<img class="pic ${cls}" src="${src}" alt="" width="128" height="128" draggable="false">`;
 const icon = (body, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none">${body}</svg>`;
 const ICON = {
   speaker: icon('<path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.2a8 8 0 0 1 0 11.6"/>'),
   close: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
-  more: icon('<path d="M9 5l7 7-7 7"/>'),
 };
 // Con dấu son: đã học xong. Chỉ chỗ này dùng màu đỏ.
 const SEAL = `<span class="seal" role="img" aria-label="Đã xong">${icon('<path d="M6 12.5l4 4L18 8"/>')}</span>`;
@@ -65,11 +64,11 @@ const hanzi = (word, tag = 'h1') => `
   </${tag}>`;
 const listenButtons = () => `
   <div class="say">
-    <button type="button" class="round" data-say="1" aria-label="Nghe">${ICON.speaker}</button>
-    <button type="button" class="round slow" data-say="0.65" aria-label="Nghe chậm">${sticker(img('🐢'))}</button>
+    <button type="button" class="round wood" data-say="1" aria-label="Nghe">${ICON.speaker}</button>
+    <button type="button" class="round slow" data-say="0.65" aria-label="Nghe chậm">${pic(img('🐢'))}</button>
   </div>`;
 const wordCard = w => `
-  ${sticker(w.img, 'hero')}
+  ${pic(w.img, 'hero')}
   ${hanzi(w)}
   <p class="meaning">${w.vi}</p>
   ${spoken(w.py) ? `<p>Khi nói đọc thành ${latin(spoken(w.py).join(' '))}</p>` : ''}
@@ -100,13 +99,13 @@ card.onclick = e => { if (e.target === card) card.close(); };
 /* ---------- Tên và avatar ---------- */
 function setup() {
   show(`
-    <form>
+    <form class="paper">
       <h1 tabindex="-1">${me ? 'Sửa hồ sơ' : 'Bạn là ai?'}</h1>
-      ${sticker(img(me?.avatar ?? AVATARS[0]), 'hero')}
+      ${pic(img(me?.avatar ?? AVATARS[0]), 'hero')}
       <label class="field">Tên của bạn<input name="name" maxlength="16" autocomplete="nickname" required></label>
       <fieldset class="avatars">
         <legend class="sr">Chọn avatar</legend>
-        ${AVATARS.map((a, i) => `<label><input class="sr" type="radio" name="avatar" value="${a}" aria-label="Avatar ${i + 1}" ${a === (me?.avatar ?? AVATARS[0]) ? 'checked' : ''}>${sticker(img(a))}</label>`).join('')}
+        ${AVATARS.map((a, i) => `<label><input class="sr" type="radio" name="avatar" value="${a}" aria-label="Avatar ${i + 1}" ${a === (me?.avatar ?? AVATARS[0]) ? 'checked' : ''}>${pic(img(a))}</label>`).join('')}
       </fieldset>
       <button class="main">${me ? 'Xong' : 'Bắt đầu'}</button>
       ${me ? '<p class="small">Giọng đọc: Yue Tan, Chen Wang, bộ <a href="https://github.com/hugolpz/audio-cmn">Audio-CMN</a> (CC BY-SA 4.0), đã cắt gọn và chỉnh âm lượng. Phông chữ Hán: LXGW WenKai.</p>' : '<p class="small">Tiến độ chỉ lưu trên máy này.</p>'}
@@ -125,29 +124,29 @@ function setup() {
 }
 
 /* ---------- Hai mục chính ---------- */
-// next: bài nên học tiếp, là thứ duy nhất nổi bật trên trang. rows: mọi bài, mỗi bài một dòng.
+// next: bài nên học tiếp, là thứ duy nhất nổi bật trên trang. rows: mọi bài, mỗi bài một thẻ.
 function home(page, { next, rows }) {
   const tab = (hash, label) => `<a href="#${hash}" ${hash === page ? 'aria-current="page"' : ''}>${label}</a>`;
   show(`
-    <header>
-      <a class="me" href="#ho-so">${sticker(img(me.avatar))}<span><h1 tabindex="-1"></h1><span class="sr">Sửa hồ sơ. </span>${count(WORDS)}/${WORDS.length} từ</span></a>
-      <nav class="menu" aria-label="Mục học">${tab('', 'Từ vựng')}${tab('pinyin', 'Pinyin')}</nav>
+    <header class="bars">
+      <a class="me wood" href="#ho-so">${pic(img(me.avatar))}<span><h1 tabindex="-1"></h1><span class="sr">Sửa hồ sơ. </span>${count(WORDS)}/${WORDS.length} từ</span></a>
+      <nav class="menu wood" aria-label="Mục học">${tab('', 'Từ vựng')}${tab('pinyin', 'Pinyin')}</nav>
     </header>
     ${next ? `
-    <section class="next">
+    <section class="next paper">
       ${next.lead}
       <div><h2>${next.name}</h2><p>${next.info}</p></div>
       <a class="main" href="#${next.href}">${next.have ? 'Học tiếp' : 'Học'}</a>
     </section>` : ''}
-    <ul class="rows">
-      ${rows.map(r => `<li><a href="#${r.href}">${r.lead}<span>${r.name}</span>${r.done ? SEAL : r.info ? `<small>${r.info}</small>` : ICON.more}</a></li>`).join('')}
-    </ul>`, 'home');
+    <ul class="tiles">
+      ${rows.map(r => `<li><a class="paper" href="#${r.href}">${r.lead}<span>${r.name}</span>${r.done ? SEAL : r.have ? `<small>${r.info}</small>` : ''}</a></li>`).join('')}
+    </ul>`, `home ${page}`);
   $('header h1').textContent = me.name;
 }
 function wordsHome() {
   const all = TOPICS.map((t, i) => {
     const have = count(t.words);
-    return { name: t.name, href: `chu-de/${i}`, lead: sticker(t.img), done: have === t.words.length, have, info: `${have}/${t.words.length}` };
+    return { name: t.name, href: `chu-de/${i}`, lead: pic(t.img), done: have === t.words.length, have, info: `${have}/${t.words.length}` };
   });
   const now = all.findIndex(t => !t.done);
   home('', {
@@ -175,7 +174,7 @@ function topicPage(index) {
       <span>${have}/${topic.words.length}</span>
     </header>
     <div class="grid">${topic.words.map(w => tile(w)).join('')}</div>
-    <div class="bar">
+    <div class="bar wood">
       ${have ? `<a class="main alt" href="#on/${index}">Ôn lại</a>` : ''}
       ${have < topic.words.length ? `<a class="main" href="#hoc/${index}">Học 5 từ</a>` : ''}
     </div>`, 'topic');
@@ -183,8 +182,8 @@ function topicPage(index) {
 }
 // Chưa thuộc thì chữ mờ như chữ in sẵn trong vở tập viết, thuộc rồi thì đậm mực.
 const tile = w => `
-  <button type="button" data-word="${w.zi}" class="${me.learned[w.zi] ? 'known' : ''}">
-    ${sticker(w.img)}<b lang="zh-CN">${w.zi}</b><small>${w.vi}</small>
+  <button type="button" data-word="${w.zi}" class="paper ${me.learned[w.zi] ? 'known' : ''}">
+    ${pic(w.img)}<b lang="zh-CN">${w.zi}</b><small>${w.vi}</small>
   </button>`;
 
 /* ---------- Bài học ---------- */
@@ -195,9 +194,11 @@ function lesson(index, wantReview) {
   play(steps, `chu-de/${index}`, review, () => {}, () => {
     const more = topic.words.some(w => !me.learned[w.zi]);
     show(`
-      ${sticker(img(me.avatar), 'hero')}
-      <h1 tabindex="-1">${review ? 'Ôn xong!' : `Thuộc thêm ${words.length} từ!`}</h1>
-      <div class="grid">${words.map(tile).join('')}</div>
+      <div class="paper">
+        ${pic(img(me.avatar), 'hero')}
+        <h1 tabindex="-1">${review ? 'Ôn xong!' : `Thuộc thêm ${words.length} từ!`}</h1>
+        <div class="grid">${words.map(tile).join('')}</div>
+      </div>
       <div class="ends">
         ${more ? '<button type="button" class="main" id="more">Học tiếp</button>' : ''}
         <a class="main ${more ? 'alt' : ''}" href="#">Về trang chính</a>
@@ -213,8 +214,10 @@ function pinyinLesson(index) {
   const asked = steps.filter(s => s.type !== 'meet').length;
   play(steps, 'pinyin', false, () => { me.pinyin[l.name] = 1; save(); }, missed => {
     show(`
-      ${sticker(img(me.avatar), 'hero')}
-      <h1 tabindex="-1">Đúng ngay ${asked - missed}/${asked} câu</h1>
+      <div class="paper">
+        ${pic(img(me.avatar), 'hero')}
+        <h1 tabindex="-1">Đúng ngay ${asked - missed}/${asked} câu</h1>
+      </div>
       <div class="ends">
         ${PINYIN[index + 1] ? `<a class="main" href="#pinyin/${index + 1}">Bài tiếp</a>` : ''}
         <button type="button" class="main alt" id="again">Học lại</button>
@@ -238,7 +241,7 @@ function play(steps, exit, review, complete, finish) {
       meet: () => (word.zi ? wordCard(word) : soundCard(word)),
       look: () => `
         <h1 tabindex="-1">Chữ nào là “${word.vi}”?</h1>
-        ${sticker(word.img, 'hero')}`,
+        ${pic(word.img, 'hero')}`,
       listen: () => `
         <h1 tabindex="-1">Bạn nghe thấy gì?</h1>
         ${listenButtons()}`,
@@ -252,7 +255,7 @@ function play(steps, exit, review, complete, finish) {
     }[type]();
     const face = o => {
       if (type === 'look') return `<b lang="zh-CN">${o.zi}</b>${review ? '' : latin(joined(o.py))}`;
-      if (o.zi) return `${sticker(o.img)}<small>${o.vi}</small>`;
+      if (o.zi) return `${pic(o.img)}<small>${o.vi}</small>`;
       return `${contour ? tone(o.py[0]) : ''}${latin(o.py[0])}`;
     };
     show(`
@@ -261,8 +264,8 @@ function play(steps, exit, review, complete, finish) {
         <progress max="${done + queue.length}" value="${done}" aria-label="Tiến độ"></progress>
       </div>
       <div class="step ${type} ${word.zi ? 'word' : 'syllable'}">
-        ${body}
-        ${options ? `<div class="options" style="--n:${options.length}">${options.map((o, i) => `<button type="button" data-option="${i}">${face(o)}</button>`).join('')}</div>` : ''}
+        <div class="paper">${body}</div>
+        ${options ? `<div class="options" style="--n:${options.length}">${options.map((o, i) => `<button type="button" class="paper" data-option="${i}">${face(o)}</button>`).join('')}</div>` : ''}
       </div>
       <div class="foot" aria-live="polite">
         ${type === 'meet' ? '<button type="button" class="main" data-focus>Tiếp</button>' : ''}

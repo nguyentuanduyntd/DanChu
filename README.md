@@ -8,11 +8,11 @@ npm test
 ```
 
 - Đưa bản mới lên https://nguyentuanduyntd.github.io/DanChu/ : `git push origin main main:gh-pages`.
-- Thêm từ: sửa `words.js`, rồi chạy `tools/stickers.py`, `tools/font.py`, `tools/audio.py` (cách chạy ghi ở đầu mỗi tệp).
+- Thêm từ: sửa `words.js`, rồi chạy `tools/pictures.mjs`, `tools/font.py`, `tools/audio.py` (cách chạy ghi ở đầu mỗi tệp).
 - Thêm bài pinyin: sửa `pinyin.js`, rồi chạy `tools/audio.py`.
 
 ## Nguồn
 
 - Giọng đọc: [Audio-CMN](https://github.com/hugolpz/audio-cmn) (CC BY-SA 4.0, 2015), Chen Wang, Yue Tan, Nicolas Vion, Hugo Pierre Lopez. Đã cắt khoảng lặng, chỉnh âm lượng; 你好 và 出租车 ghép từ hai bản ghi. Các tệp trong `audio/` giữ giấy phép CC BY-SA 4.0.
-- Sticker: Microsoft Fluent Emoji (MIT), thêm viền trắng.
-- Phông: Baloo 2 và LXGW WenKai (SIL OFL, giấy phép trong `fonts/`), WenKai cắt chỉ còn các chữ dùng trong web.
+- Hình: [Noto Emoji](https://github.com/googlefonts/noto-emoji) của Google (Apache 2.0), lấy từ gói `@iconify-json/noto`.
+- Phông: Itim và LXGW WenKai (SIL OFL, giấy phép trong `fonts/`), WenKai cắt chỉ còn các chữ dùng trong web.
