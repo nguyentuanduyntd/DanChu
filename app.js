@@ -3,7 +3,7 @@ import { PINYIN, audio, joined, spoken, split } from './pinyin.js';
 import { STORIES, look } from './stories.js';
 import { UNITS, LESSONS } from './sentences.js';
 import { figure, filmHtml, pet, ruby, stage, wireFilm } from './film.js';
-import { PATH, LESSON_SIZE, buildDialog, buildLesson, buildPinyin, buildSentences, buildStory, dayKey, inOrder, isRight, sameSound, shuffle, stateOf, streak, week } from './lesson.js';
+import { PATH, LESSON_SIZE, REVIEW_SIZE, buildDialog, buildLesson, buildPinyin, buildReview, buildSentences, buildStory, comingDays, dayKey, inOrder, isDue, isRight, remember, sameSound, shuffle, stateOf, streak, week } from './lesson.js';
 
 const app = document.getElementById('app');
 const card = document.getElementById('card');
@@ -12,7 +12,7 @@ const $$ = sel => app.querySelectorAll(sel);
 
 /* ---------- Lưu trên máy ---------- */
 const KEY = 'dan-chu';
-const EMPTY = { learned: {}, pinyin: {}, cau: {}, truyen: {}, days: {}, sub: { zh: 1, vi: 1 } };
+const EMPTY = { learned: {}, nho: {}, pinyin: {}, cau: {}, truyen: {}, days: {}, sub: { zh: 1, vi: 1 } };
 const HEARTS = 5;
 let me = null;
 try {
@@ -23,6 +23,15 @@ function save() {
   try { localStorage.setItem(KEY, JSON.stringify(me)); } catch { /* trình duyệt chặn lưu: vẫn học được phiên này */ }
 }
 const count = words => words.filter(w => me.learned[w.zi]).length;
+// Các từ đến lúc ôn, từ quá hẹn lâu nhất đứng đầu.
+const dueWords = () => WORDS.filter(w => me.learned[w.zi] && isDue(me.nho[w.zi])).sort((a, b) => (me.nho[a.zi]?.[1] ?? '').localeCompare(me.nho[b.zi]?.[1] ?? ''));
+// Từ mới học thì hẹn mai ôn; từ đã học thì dời lịch theo kết quả vừa làm.
+function noteWords(words, missed) {
+  for (const w of words) {
+    me.nho[w.zi] = remember(me.nho[w.zi], !!me.learned[w.zi] && !missed.has(w));
+    me.learned[w.zi] = 1;
+  }
+}
 
 /* ---------- Âm thanh ---------- */
 const player = new Audio();
@@ -70,6 +79,7 @@ const TAB = {
   cau: flat('<path d="M7 4h18a5 5 0 0 1 5 5v9a5 5 0 0 1-5 5H15l-7 6v-6H7a5 5 0 0 1-5-5V9a5 5 0 0 1 5-5z" fill="#ff9600"/><path d="M8 11h5M17 11h7M8 16.500h8M20 16.500h4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'),
   truyen: flat('<path d="M16 8.500C12 5.500 7 5.200 2.500 6v19.500c4.500-.8 9.500-.5 13.500 2.500 4-3 9-3.300 13.500-2.500V6C25 5.200 20 5.500 16 8.500z" fill="#b070ec"/><path d="M6.500 12c2-.2 4 .1 6 1M6.500 17.500c2-.2 4 .1 6 1M25.500 12c-2-.2-4 .1-6 1M25.500 17.500c-2-.2-4 .1-6 1" fill="none" stroke="#fff" stroke-width="2.200" stroke-linecap="round"/><path d="M16 8.500V28" stroke="#8f4fcc" stroke-width="2"/>'),
 };
+const RECALL = flat('<rect x="3" y="3" width="26" height="26" rx="7" fill="#a765e6"/><path d="M22.500 12.500A7.500 7.500 0 1 0 23.500 17M23.500 8v5h-5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>');
 const CARD = flat('<rect x="5" y="2" width="22" height="28" rx="6" fill="#1cb0f6"/><text x="16" y="22.500" text-anchor="middle" font-size="18" fill="#fff" lang="zh-CN">字</text>');
 // Đường đi của giọng theo từng thanh; thanh nhẹ là một chấm.
 const CONTOUR = ['M4 5H36', 'M4 19Q24 17 36 4', 'M4 11C10 24 22 24 36 7', 'M4 4L36 20'];
@@ -161,6 +171,7 @@ function home(page, title, units) {
   const now = nodes.findIndex(n => n.state === 'now');
   const others = FRIENDS.filter(name => look(name) !== img(me.avatar));
   let friends = 0;
+  const due = dueWords().length;
   // Con vật đã chọn đứng cạnh bài đang học, bạn khác đứng ở các khúc cong, bên phía đường còn trống.
   const beside = (n, i) => (n.state === 'now' ? buddy('wave')
     : i % 4 === 2 && Math.abs(nodes.indexOf(n) - now) > 1 ? friend(figure(others[friends++ % others.length]), n.state === 'todo' ? 'far' : '') : '');
@@ -171,7 +182,9 @@ function home(page, title, units) {
       <div class="stats">
         <p class="streak ${me.days[dayKey(new Date())] ? 'lit' : ''}">${pic(img('🔥'))}${streak(me.days)}<span class="sr"> ngày liền</span></p>
         <p class="known">${CARD}${count(WORDS)}<span class="sr"> từ đã thuộc</span></p>
+        <a class="recall ${due ? 'lit' : ''}" href="#nho">${RECALL}${due}<span class="sr"> từ cần ôn</span></a>
       </div>
+      <div class="box"><h2>Từ sắp quên</h2>${due ? `<p>${due} từ đến lúc ôn lại.</p><a class="main" href="#nho">Ôn từ</a>` : '<p>Hôm nay chưa có từ nào cần ôn.</p>'}</div>
       <div class="box"><h2>Tuần này</h2>${weekRow()}</div>
       <div class="box"><h2>Từ đã thuộc</h2><p class="much"><progress max="${WORDS.length}" value="${count(WORDS)}" aria-label="Từ đã thuộc"></progress>${count(WORDS)}/${WORDS.length}</p></div>
     </aside>
@@ -182,7 +195,8 @@ function home(page, title, units) {
           ${u.nodes.map((n, i) => `<li>${beside(n, i)}<button type="button" class="node ${n.state}" aria-expanded="false" aria-label="${n.title}: ${n.text}${{ done: ', đã xong', now: '', todo: ', chưa mở' }[n.state]}">${n.state === 'now' ? '<em>Bắt đầu</em>' : ''}${n.art}</button></li>`).join('')}
         </ol>
       </section>`).join('')}
-    </div>`, 'home');
+    </div>
+    ${page === '' && due ? `<a class="due" href="#nho">${RECALL}Ôn ${due} từ sắp quên</a>` : ''}`, 'home');
   $$('.node').forEach((b, i) => b.onclick = () => {
     const { state, title, text, href } = nodes[i];
     const open = b.getAttribute('aria-expanded') === 'true';
@@ -253,6 +267,24 @@ function topicPage(index) {
     ${have ? `<div class="bar"><a class="main" href="#on/${index}">Ôn lại</a></div>` : ''}`, 'topic');
   wireCards();
 }
+function recallPage() {
+  const due = dueWords();
+  const planned = Object.values(me.nho);
+  show(`
+    <header>
+      <a class="close" href="#" aria-label="Về trang chính">${ICON.close}</a>
+      <h1 tabindex="-1">Từ sắp quên</h1>
+      <span>${due.length} từ</span>
+    </header>
+    <div class="recall-top">
+      ${talk(`<b>${due.length ? 'Từ nào nhớ thì lâu lâu mới hỏi lại. Từ nào quên thì mai hỏi lại ngay.' : count(WORDS) ? 'Hôm nay không còn từ nào cần ôn!' : 'Học một bài từ vựng đi, ngày mai mình nhắc bạn ôn.'}</b>`, 'wave')}
+      <h2>Lịch ôn 7 ngày tới</h2>
+      <ul class="week">${comingDays().map((d, i) => { const n = i ? planned.filter(p => p[1] === d.key).length : due.length; return `<li><b class="${n ? 'some' : ''}">${n}<span class="sr"> từ</span></b>${d.name}</li>`; }).join('')}</ul>
+    </div>
+    <div class="grid">${due.map(tile).join('')}</div>
+    ${due.length ? `<div class="bar"><a class="main" href="#nho/on">Ôn ${Math.min(due.length, REVIEW_SIZE)} từ</a></div>` : ''}`, 'topic');
+  wireCards();
+}
 // Chưa thuộc thì chữ mờ như chữ in sẵn trong vở tập viết, thuộc rồi thì đậm mực.
 const tile = w => `
   <button type="button" data-word="${w.zi}" class="${me.learned[w.zi] ? 'known' : ''}">
@@ -271,10 +303,20 @@ function review(index) {
   if (!known.length) return go('');
   wordLesson(shuffle(known).slice(0, LESSON_SIZE), TOPICS[index], true, `chu-de/${index}`, () => review(index));
 }
+function recall() {
+  const words = dueWords().slice(0, REVIEW_SIZE);
+  if (!words.length) return go('nho');
+  play(buildReview(words), {
+    exit: '', again: true, retry: recall,
+    complete: missed => noteWords(words, missed),
+    title: 'Ôn xong!', score: [words.length, 'từ đã ôn'],
+    more: 'Ôn tiếp', next: () => (dueWords().length ? 'nho' : ''),
+  });
+}
 function wordLesson(words, topic, again, exit, retry) {
   play(buildLesson(words, topic.words, again), {
     exit, again, retry,
-    complete: () => words.forEach(w => { me.learned[w.zi] = 1; }),
+    complete: missed => noteWords(words, missed),
     title: again ? 'Ôn xong!' : 'Xong bài!',
     score: [words.length, again ? 'từ ôn lại' : 'từ mới'],
     next: () => { const i = wordsDone().indexOf(false); return i < 0 ? '' : `hoc/${i}`; },
@@ -312,6 +354,11 @@ const phraseCard = ({ words, vi }) => `
 const tileRow = tiles => `
   <div class="line" role="group" aria-label="Câu của bạn"></div>
   <div class="bank" role="group" aria-label="Các từ để xếp">${tiles.map((t, i) => `<span><button type="button" data-tile="${i}">${latin(joined(t.py))}<b lang="zh-CN">${t.zi}</b></button></span>`).join('')}</div>`;
+// Vài từ trong câu không nằm trong bộ từ vựng nên không có giọng riêng.
+function sayWord({ zi }) {
+  const known = WORDS.find(w => w.zi === zi);
+  if (known) speak(known);
+}
 // Bấm ô ở dưới thì chữ bay lên dòng, bấm lại thì về đúng chỗ cũ.
 function wireTiles(tiles, onChange) {
   const line = $('.line'), homes = [...$$('.bank > span')];
@@ -322,8 +369,7 @@ function wireTiles(tiles, onChange) {
     else {
       homes[i].style.cssText = `width:${b.offsetWidth}px;height:${b.offsetHeight}px`;
       line.append(b);
-      const known = WORDS.find(w => w.zi === tiles[i].zi);
-      if (known) speak(known);
+      sayWord(tiles[i]);
     }
     b.focus({ preventScroll: true }); // dời chỗ trong trang làm mất tiêu điểm
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) all.forEach((x, j) => {
@@ -374,7 +420,7 @@ function playDialog(dialog, rate) {
 const READ = ['meet', 'film', 'rule', 'phrase', 'dialog']; // bước chỉ xem và nghe, không chấm
 // Chạy lần lượt các bước; bước sai quay lại cuối hàng và mất một tim, hết tim thì học lại từ đầu.
 // complete ghi kết quả ngay khi đúng bước cuối, để tắt máy ở màn kết thúc cũng không mất.
-function play(steps, { exit, again, retry, complete, title, score, next: nextHref }) {
+function play(steps, { exit, again, retry, complete, title, score, more = 'Học tiếp', next: nextHref }) {
   let queue = [...steps];
   const past = []; // [hàng đợi, số bước đã qua] trước mỗi lần tiến, để nút Lui trả lại đúng chỗ
   const missed = new Set();
@@ -384,7 +430,7 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
   function next() {
     if (!hearts) return failed();
     if (!queue.length) return finish();
-    const { type, word, words, options, story, question, rule, dialog, tiles, by } = queue[0];
+    const { type, word, words, options, story, question, rule, dialog, tiles, by, gap } = queue[0];
     const reading = READ.includes(type);
     const contour = word && !word.zi && options && sameSound(options.map(o => o.py));
     const body = {
@@ -408,6 +454,10 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
         <h1 tabindex="-1">${by === 'vi' ? 'Xếp thành câu' : 'Xếp câu bạn nghe được'}</h1>
         ${talk(by === 'vi' ? `<b>${word.vi}</b>` : listenButtons())}
         ${tileRow(tiles)}`,
+      fill: () => `
+        <h1 tabindex="-1">Điền từ còn thiếu</h1>
+        ${talk(`<b>${word.vi}</b>`)}
+        <p class="ruby cloze">${word.words.map((w, i) => (i === gap ? `<span class="gap" aria-label="chỗ trống"></span>${w.after}` : ruby([w]))).join('<wbr>')}</p>`,
       dialog: () => `
         <h1 class="sr" tabindex="-1">${dialog.name}</h1>
         <div class="intro"><p>${dialog.intro}</p>${listenButtons()}</div>
@@ -429,7 +479,7 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
     const face = o => {
       if (type === 'hear' || type === 'ask') return o.vi;
       if (type === 'chat') return `<span class="ruby">${ruby(o.words)}</span>`;
-      if (type === 'look') return `<b lang="zh-CN">${o.zi}</b>${again ? '' : latin(joined(o.py))}`;
+      if (type === 'look' || type === 'fill') return `<b lang="zh-CN">${o.zi}</b>${again && type === 'look' ? '' : latin(joined(o.py))}`;
       if (o.zi) return `${pic(o.img)}<small>${o.vi}</small>`;
       return `${contour ? tone(o.py[0]) : ''}${latin(joined(o.py))}`;
     };
@@ -491,6 +541,7 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
       $$('[data-option]').forEach((o, j) => { o.setAttribute('aria-pressed', j === i); });
       $('#check').disabled = false;
       if (type === 'look' || type === 'chat') speak(options[i]);
+      if (type === 'fill') { $('.gap').textContent = options[i].zi; sayWord(options[i]); }
     });
     if (options) $('#check').onclick = () => {
       const right = isAnswer(options[chosen]);
@@ -518,7 +569,7 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
     const step = queue.shift(), { word } = step;
     if (right) done++;
     else { queue.push(step); missed.add(step); hearts--; } // sai thì gặp lại ở cuối bài
-    if (!queue.length) { complete(); me.days[dayKey(new Date())] = 1; save(); }
+    if (!queue.length) { complete(new Set([...missed].map(s => s.word))); me.days[dayKey(new Date())] = 1; save(); }
     ding(right);
     if (word) speak(word);
     $('.hearts b').textContent = hearts;
@@ -561,7 +612,7 @@ function play(steps, { exit, again, retry, complete, title, score, next: nextHre
       </dl>
       ${weekRow()}
       <div class="ends">
-        ${href ? `<a class="main" href="#${href}">Học tiếp</a>` : ''}
+        ${href ? `<a class="main" href="#${href}">${more}</a>` : ''}
         <a class="main ${href ? 'alt' : ''}" href="#${exit}">${exit.startsWith('chu-de') ? 'Về chủ đề' : 'Về trang chính'}</a>
       </div>`, 'finish');
   }
@@ -626,6 +677,7 @@ function route() {
   else if (page === 'hoc') lesson(+arg);
   else if (page === 'on') review(+arg);
   else if (page === 'chu-de') topicPage(+arg);
+  else if (page === 'nho') arg ? recall() : recallPage();
   else if (page === 'pinyin') arg ? pinyinLesson(+arg) : pinyinHome();
   else if (page === 'cau') arg ? sentenceLesson(+arg) : sentenceHome();
   else if (page === 'truyen') arg ? story(+arg) : storyHome();

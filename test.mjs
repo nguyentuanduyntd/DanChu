@@ -4,7 +4,7 @@ import { TOPICS, WORDS, AVATARS, UI, img } from './words.js';
 import { PINYIN, audio, joined, spoken, split } from './pinyin.js';
 import { CAST, STORIES, look } from './stories.js';
 import { UNITS, LESSONS } from './sentences.js';
-import { PATH, buildDialog, buildLesson, buildPinyin, buildSentences, buildStory, inOrder, isRight, pickOptions, stateOf, streak, week } from './lesson.js';
+import { PATH, REVIEW_SIZE, buildDialog, buildLesson, buildPinyin, buildReview, buildSentences, buildStory, comingDays, inOrder, isDue, isRight, pickOptions, remember, stateOf, streak, week } from './lesson.js';
 
 /* Dữ liệu */
 assert.equal(new Set(WORDS.map(w => w.zi)).size, WORDS.length, 'không trùng từ');
@@ -107,7 +107,16 @@ for (const l of LESSONS) {
     assert.ok(extra.every(t => word.words.every(w => w.py.join() !== t.py.join())), `${word.zi}: từ thừa nghe giống từ trong câu`);
     assert.equal(l.cast ? 2 : l.lines.find(x => x.zi === word.zi).extra.length, extra.length, `${word.zi}: số từ thừa`);
   }
-  if (!l.cast) { assert.equal(steps.length, 14, l.name); continue; }
+  if (!l.cast) {
+    assert.equal(steps.length, 17, l.name);
+    assert.equal(l.lines.length, 5, l.name);
+    assert.equal(new Set(l.lines.map(s => s.vi)).size, 5, `${l.name}: năm nghĩa khác nhau để nghe chọn được`);
+    for (const { options } of steps.filter(s => s.type === 'fill')) {
+      assert.equal(new Set(options.map(o => o.zi)).size, 3, l.name);
+      assert.equal(options.filter(o => o.right).length, 1, l.name);
+    }
+    continue;
+  }
   assert.ok(CAST[l.cast], l.cast);
   assert.ok(l.lines.every((s, i) => s.mine === !!(i % 2)) && l.lines.at(-1).mine, `${l.name}: hai người nói xen kẽ, người học nói cuối`);
   for (const { options, word } of steps.filter(s => s.type === 'chat')) {
@@ -132,6 +141,29 @@ assert.equal(streak(days, at(2027, 1, 3)), 0, 'bỏ một ngày là mất');
 assert.equal(streak({}, at(2027, 1, 1)), 0);
 assert.deepEqual([week(at(2027, 1, 3))[0].key, week(at(2027, 1, 3))[6].key], ['2026-12-28', '2027-01-03'], 'chủ nhật là cuối tuần');
 assert.equal(week(at(2027, 1, 4))[0].key, '2027-01-04');
+
+/* Ôn từ sắp quên */
+const today = at(2026, 12, 30);
+assert.deepEqual(remember(undefined, false, today), [0, '2026-12-31'], 'từ mới học thì mai ôn');
+assert.deepEqual(remember(undefined, true, today), [1, '2027-01-02'], 'từ học từ trước, ôn đúng');
+let entry = [0, '2026-12-30'];
+const plan = [];
+for (let day = today, i = 0; i < 7; i++) {
+  entry = remember(entry, true, day);
+  plan.push(entry[1]);
+  day = new Date(`${entry[1]}T09:00`);
+}
+assert.deepEqual(plan, ['2027-01-02', '2027-01-09', '2027-01-23', '2027-02-22', '2027-04-23', '2027-06-22', '2027-08-21'], 'đúng thì cách 3, 7, 14, 30, 60 ngày rồi giữ 60');
+assert.deepEqual(remember([3, '2027-01-20'], true, today), [3, '2027-01-20'], 'ôn sớm không đổi lịch');
+assert.deepEqual(remember([3, '2027-01-20'], false, today), [0, '2026-12-31'], 'sai thì mai gặp lại');
+assert.deepEqual([undefined, [0, '2026-12-29'], [0, '2026-12-30'], [0, '2026-12-31']].map(n => isDue(n, today)), [true, true, true, false]);
+assert.deepEqual(comingDays(today).map(d => `${d.name} ${d.key}`).slice(0, 3), ['Nay 2026-12-30', 'Mai 2026-12-31', 'T6 2027-01-01']);
+for (let i = 0; i + REVIEW_SIZE <= WORDS.length; i += 3) for (const n of [1, 3, REVIEW_SIZE]) {
+  const words = WORDS.slice(i, i + n), steps = buildReview(words);
+  check(steps);
+  assert.deepEqual(new Set(steps.filter(s => s.options).map(s => s.word)), new Set(words), 'từ nào cũng được hỏi');
+  for (const s of steps.filter(x => x.type === 'pair')) assert.equal(new Set(s.words.map(w => w.vi)).size, s.words.length);
+}
 
 /* Tệp: đủ và không thừa */
 const SENTENCES = LESSONS.flatMap(l => l.lines.flatMap(s => [s, ...s.wrong ?? []]));

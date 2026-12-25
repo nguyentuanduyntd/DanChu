@@ -1,6 +1,6 @@
 # Dán Chữ
 
-Web học tiếng Trung cơ bản cho người Việt: con đường 133 bài từ vựng (665 từ, 29 chủ đề, đủ các từ HSK 1 và 2: nhìn hình, nghe, nối cặp, gõ pinyin), 21 bài pinyin (đủ thanh mẫu, vần, cách viết với y w, thanh nhẹ, biến điệu), 20 mẫu câu (xem mẫu, rồi xếp từ thành câu theo nghĩa và theo tai nghe), 10 hội thoại theo tình huống (nghe cả cuộc nói chuyện rồi tự chọn câu đáp) và 15 truyện chiếu như phim hoạt hình có phụ đề, xem xong làm trắc nghiệm. Xong bài trước mới mở bài sau, sai 5 câu thì học lại bài, có chuỗi ngày học. HTML/CSS/JS thuần, không cần build, tiến độ lưu trên trình duyệt.
+Web học tiếng Trung cơ bản cho người Việt: con đường 133 bài từ vựng (665 từ, 29 chủ đề, đủ các từ HSK 1 và 2: nhìn hình, nghe, nối cặp, gõ pinyin), 21 bài pinyin (đủ thanh mẫu, vần, cách viết với y w, thanh nhẹ, biến điệu), 50 mẫu câu (xem mẫu, xếp từ thành câu, nghe hiểu, điền từ), 25 hội thoại theo tình huống (nghe cả cuộc nói chuyện rồi tự chọn câu đáp) và 15 truyện chiếu như phim hoạt hình có phụ đề, xem xong làm trắc nghiệm. Từ đã học tự hẹn ngày ôn lại (1, 3, 7, 14, 30, 60 ngày; quên thì về 1 ngày). Xong bài trước mới mở bài sau, sai 5 câu thì học lại bài, có chuỗi ngày học. HTML/CSS/JS thuần, không cần build, tiến độ lưu trên trình duyệt.
 
 ```
 python -m http.server 4300     # rồi mở http://localhost:4300

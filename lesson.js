@@ -16,6 +16,33 @@ export function streak(days, now = new Date()) {
   for (let back = 1; days[shift(now, -back)]; back++) n++;
   return n;
 }
+
+/* ---------- Ôn từ sắp quên ---------- */
+// Mỗi từ đã học có [bậc, ngày phải ôn]. Ôn đúng lên một bậc, bậc càng cao càng lâu mới gặp lại; sai thì về bậc đầu.
+const GAPS = [1, 3, 7, 14, 30, 60];
+// Từ học trước khi có phần ôn thì chưa có ghi chép: coi như tới lúc ôn.
+export const isDue = (note, now = new Date()) => !note || note[1] <= dayKey(now);
+export function remember(note, right, now = new Date()) {
+  if (right && !isDue(note, now)) return note; // chưa tới hẹn mà ôn thêm thì giữ nguyên lịch
+  const step = right ? Math.min((note?.[0] ?? 0) + 1, GAPS.length - 1) : 0;
+  return [step, shift(now, GAPS[step])];
+}
+export const comingDays = (now = new Date()) => Array.from({ length: 7 }, (_, i) => {
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+  return { key: dayKey(day), name: ['Nay', 'Mai'][i] ?? ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][day.getDay()] };
+});
+export const REVIEW_SIZE = 8;
+// words xếp từ quên lâu nhất. Từ nào cũng được hỏi, 4 từ đầu phải gõ lại.
+export function buildReview(words) {
+  const ask = (word, type) => ({ type, word, options: pickOptions(word, TOPICS.find(t => t.words.includes(word)).words) });
+  const pair = words.filter((w, i) => words.findIndex(x => x.vi === w.vi) === i).slice(0, 5);
+  return [
+    ...shuffle(words).map((w, i) => ask(w, i % 2 ? 'listen' : 'look')),
+    ...(pair.length > 2 ? [{ type: 'pair', words: pair }] : []),
+    ...shuffle(words.slice(0, 4)).map(word => ({ type: 'write', word })),
+  ];
+}
+
 export const week = (now = new Date()) => ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((name, i) => ({ name, key: shift(now, i - (now.getDay() + 6) % 7) }));
 
 export function shuffle(list) {
@@ -81,7 +108,12 @@ export function buildStory(story) {
 
 /* ---------- Xếp câu và hội thoại ---------- */
 const build = (word, extra, by) => ({ type: 'build', word, by, tiles: shuffle([...word.words, ...extra]) });
-// Học mẫu câu, rồi cứ làm quen 2 câu thì xếp lại 2 câu đó theo nghĩa, cuối cùng nghe và xếp.
+// Bỏ trống một từ của câu; hai từ thừa của câu là hai lựa chọn sai.
+function fill(word) {
+  const gap = Math.floor(Math.random() * word.words.length);
+  return { type: 'fill', word, gap, options: shuffle([word.words[gap], ...word.extra]).map(o => ({ ...o, right: o.zi === word.words[gap].zi })) };
+}
+// Học mẫu câu, rồi cứ làm quen 2 câu thì xếp lại 2 câu đó theo nghĩa, cuối cùng nghe hiểu, điền từ và nghe rồi xếp.
 export function buildSentences(lesson) {
   const { lines } = lesson;
   const steps = [{ type: 'rule', rule: lesson }];
@@ -89,7 +121,9 @@ export function buildSentences(lesson) {
     const pair = lines.slice(i, i + 2);
     steps.push(...pair.map(word => ({ type: 'phrase', word })), ...[...pair].reverse().map(l => build(l, l.extra, 'vi')));
   }
-  return [...steps, ...shuffle(lines).slice(0, 3).map(l => build(l, l.extra, 'sound'))];
+  const [a, b, c, d, e] = shuffle(lines);
+  const hear = word => ({ type: 'hear', word, options: shuffle([word, ...shuffle(lines.filter(l => l !== word)).slice(0, 2)]) });
+  return [...steps, hear(a), fill(b), hear(c), fill(d), build(e, e.extra, 'sound'), build(a, a.extra, 'sound')];
 }
 // Thêm hay bớt các từ này thì câu vẫn đúng, nên không đem làm từ thừa.
 const LOOSE = [...'的了很吧呢都也就还太真'];
