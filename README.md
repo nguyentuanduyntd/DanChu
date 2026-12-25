@@ -8,7 +8,6 @@ npm test
 ```
 
 - Đưa bản mới lên https://nguyentuanduyntd.github.io/DanChu/ : `git push origin main main:gh-pages`.
-- Bản trên Cloudflare, https://dan-chu.typhudatviet-server.workers.dev : `npx wrangler deploy`.
 - Thêm từ: sửa `words.js`, rồi chạy `tools/stickers.py`, `tools/font.py`, `tools/audio.py` (cách chạy ghi ở đầu mỗi tệp).
 - Thêm bài pinyin: sửa `pinyin.js`, rồi chạy `tools/audio.py`.
 

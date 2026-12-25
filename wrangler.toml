@@ -1,6 +1,0 @@
-# Web tĩnh trên Cloudflare (gói miễn phí), không có máy chủ riêng. Đưa bản mới lên: npx wrangler deploy
-name = "dan-chu"
-compatibility_date = "2026-01-01"
-
-[assets]
-directory = "."
